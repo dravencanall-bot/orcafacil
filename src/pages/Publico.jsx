@@ -6,6 +6,56 @@ import { dinheiro, totais, linkWhatsApp, hojeISO, somarDias, dataBR } from '../l
 import { EXEMPLO } from '../lib/modelos.js'
 import { perfilVazio } from '../lib/dados.js'
 import { registrarAbertura } from '../lib/aberturas.js'
+import { aprovarNoServidor, aprovacaoPublica } from '../lib/aprovacoes.js'
+
+// Botão "Aprovar orçamento" do cliente.
+// Com link curto (conta no servidor): grava a aprovação e o profissional recebe o aviso no app.
+// Com link comprido (modo antigo) ou se o servidor falhar: abre o WhatsApp com a mensagem pronta.
+function Aprovar({ id, doc, linkZap, nomeProfissional }) {
+  const [fase, setFase] = useState(id ? 'carregando' : 'botao') // carregando | botao | confirmar | enviando | aprovado
+  const [quando, setQuando] = useState(null)
+  const [nome, setNome] = useState(doc.cliente?.nome || '')
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    if (!id) return
+    aprovacaoPublica(id).then((em) => { if (em) { setQuando(em); setFase('aprovado') } else setFase('botao') })
+  }, [id])
+
+  const confirmar = async () => {
+    setFase('enviando'); setErro('')
+    const em = await aprovarNoServidor(id, nome.trim())
+    if (em) { setQuando(em); setFase('aprovado'); return }
+    if (linkZap) { window.open(linkZap, '_blank'); setFase('botao') } else { setErro('Não foi possível aprovar agora. Confira a internet e tente de novo.'); setFase('confirmar') }
+  }
+
+  if (fase === 'carregando') return null
+  if (fase === 'aprovado') {
+    return (
+      <div className="cartao aprovado-ok surgir">
+        <div className="aprovado-selo">✅</div>
+        <strong>Orçamento aprovado!</strong>
+        <p>{nomeProfissional || 'O profissional'} já recebeu o aviso{quando ? ` (${new Date(quando).toLocaleDateString('pt-BR')})` : ''}. Agora é só combinar o dia do serviço.</p>
+        {linkZap && <a className="botao whatsapp grande" href={linkZap} target="_blank" rel="noreferrer">Combinar no WhatsApp</a>}
+      </div>
+    )
+  }
+  if (!id) {
+    return linkZap ? <a className="botao whatsapp grande" href={linkZap} target="_blank" rel="noreferrer">Aprovar orçamento</a> : null
+  }
+  if (fase === 'botao') return <button className="botao whatsapp grande" onClick={() => setFase('confirmar')}>Aprovar orçamento</button>
+  return (
+    <div className="cartao confirmar-aprovacao surgir">
+      <strong>Confirmar aprovação?</strong>
+      <label>Seu nome
+        <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Como o profissional te conhece" maxLength={80} autoComplete="name" />
+      </label>
+      {erro && <p className="erro">{erro}</p>}
+      <button className="botao whatsapp grande" onClick={confirmar} disabled={fase === 'enviando'}>{fase === 'enviando' ? 'Aprovando...' : 'Sim, aprovo este orçamento'}</button>
+      <button className="botao-link-simples" onClick={() => setFase('botao')} disabled={fase === 'enviando'}>Voltar</button>
+    </div>
+  )
+}
 
 const dadosExemplo = () => ({ doc: { ...EXEMPLO.doc, data: hojeISO() }, perfil: { ...perfilVazio, ...EXEMPLO.perfil }, pro: true })
 
@@ -44,7 +94,7 @@ export default function Publico({ codigo, id, exemplo }) {
           <div className="faixa-exemplo nao-imprimir"><strong>Exemplo.</strong> É assim que o seu cliente recebe o orçamento no WhatsApp: com sua logo, sua cor, botão de aprovar e Pix.</div>
           <Documento doc={doc} perfil={perfil} marca={false} pro />
           <div className="acoes nao-imprimir">
-            <button className="botao whatsapp grande" onClick={() => alert('No orçamento de verdade, este botão abre o WhatsApp do profissional com a mensagem de aprovação pronta.')}>Aprovar orçamento</button>
+            <button className="botao whatsapp grande" onClick={() => alert('No orçamento de verdade, o cliente toca aqui, confirma e você recebe o aviso na hora no app: "Fulano aprovou o orçamento!"')}>Aprovar orçamento</button>
           </div>
           <section className="cartao pix pix-exemplo nao-imprimir">
             <h3>Pagar com Pix · {dinheiro(total)}</h3>
@@ -61,11 +111,11 @@ export default function Publico({ codigo, id, exemplo }) {
       <main>
         {vencido && <p className="validade-vencida nao-imprimir">Este orçamento venceu em {dataBR(vence)}. Os valores podem ter mudado: confirme com {perfil.nome || 'o profissional'} antes de pagar.</p>}
         <Documento doc={doc} perfil={perfil} marca={!pro} pro={pro} />
-        {!recibo && perfil.telefone && (
+        {!recibo && (perfil.telefone || id) && (
           <div className="acoes nao-imprimir">
-            <a className="botao whatsapp grande" href={aprovar} target="_blank" rel="noreferrer">Aprovar orçamento</a>
+            <Aprovar id={id} doc={doc} linkZap={perfil.telefone ? aprovar : null} nomeProfissional={perfil.nome} />
             <div className="acoes-linha">
-              <a className="botao" href={duvida} target="_blank" rel="noreferrer">Tirar dúvida</a>
+              {perfil.telefone && <a className="botao" href={duvida} target="_blank" rel="noreferrer">Tirar dúvida</a>}
               <button className="botao" onClick={() => window.print()}>Baixar PDF</button>
             </div>
           </div>

@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { listarDocs, lerPerfil, salvarDoc, comStatus } from '../lib/dados.js'
 import { dinheiro, dataBR, totais } from '../lib/formato.js'
 import { resumoDoMes, mesAtual } from '../lib/resumo.js'
 import { paraCobrar } from '../lib/cobranca.js'
 import { lerCatalogo } from '../lib/catalogo.js'
 import { useAberturas } from '../lib/aberturas.js'
+import { useAprovacoes } from '../lib/aprovacoes.js'
 import { avisar, tempoAtras } from '../lib/avisos.js'
 import { usePro } from '../lib/pro.js'
 import { jaInstalado } from '../lib/instalar.js'
@@ -66,6 +67,9 @@ export default function Inicio() {
   const [docs, setDocs] = useState(listarDocs())
   const [filtro, setFiltro] = useState('todos')
   const { mapa } = useAberturas()
+  const { versao } = useAprovacoes()
+  // Quando um cliente aprova pelo link, a lista se atualiza sozinha.
+  useEffect(() => { if (versao) setDocs(listarDocs()) }, [versao])
 
   if (!perfil.nome) return <BoasVindas logado />
 
@@ -162,7 +166,8 @@ export default function Inicio() {
                   <div className="sub">
                     {d.tipo === 'recibo' ? 'Recibo' : 'Nº'} {String(d.numero).padStart(4, '0')} · {dataBR(d.data).slice(0, 5)}
                   </div>
-                  {visto && <div className="visto">👀 abriu {tempoAtras(visto.ultima)}</div>}
+                  {d.aprovadoCliente?.em ? <div className="visto aprovou">✅ aprovou {tempoAtras(d.aprovadoCliente.em)}</div>
+                    : visto && <div className="visto">👀 abriu {tempoAtras(visto.ultima)}</div>}
                 </div>
                 <strong className="item-valor">{dinheiro(totais(d).total)}</strong>
               </a>
