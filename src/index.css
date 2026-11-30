@@ -600,6 +600,26 @@ main > * { animation: tela-entra .28s ease-out both; }
   .item-valor { font-size: .95rem; }
 }
 
+/* Cobrança: vencimento, entrada e Pix copia e cola */
+.cobranca.atrasado { border-left: 4px solid #dc2626; }
+.cobranca.hoje { border-left: 4px solid #f59e0b; }
+.cobranca-valores { text-align: right; }
+.cobranca-valores small { display: block; color: var(--suave); font-size: .78rem; }
+.selo-venc { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #e2e8f0; color: #334155; }
+.selo-venc.atrasado { background: #fee2e2; color: #991b1b; }
+.selo-venc.hoje { background: #fef3c7; color: #92400e; }
+.selo-venc.perto { background: #ffedd5; color: #9a3412; }
+.venc-campo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: .88rem; color: var(--suave); }
+.venc-campo input { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: var(--texto); }
+.venc-atalhos { display: inline-flex; gap: 6px; }
+.venc-atalhos button { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: .8rem; cursor: pointer; color: var(--texto); }
+.acoes-linha.secundarias { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: -6px; }
+.parte-campo { display: flex; gap: 6px; flex-wrap: wrap; }
+.parte-campo input { flex: 1; min-width: 140px; font: inherit; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; }
+.dica.pequena { font-size: .78rem; margin: -4px 0 0; }
+.dica.centro { text-align: center; margin-top: 16px; }
+.faixa-saldo { display: block; text-decoration: none; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: .92rem; }
+
 /* Orçamento por voz */
 .botao-voz { border-color: #fdba74; background: #fff7ed; color: #9a3412; }
 .botao-voz .botao-catalogo-icone { background: #f97316; }
