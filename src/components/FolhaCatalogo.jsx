@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useState } from 'react'
 import { lerCatalogo, salvarCatalogo, itemCatalogo, LIMITE_GRATIS_CATALOGO } from '../lib/catalogo.js'
 import { dinheiro, lerNumero } from '../lib/formato.js'
@@ -30,7 +31,8 @@ export default function FolhaCatalogo({ itensDoc, aoAdicionar, fechar }) {
     try { await salvarCatalogo(novos); avisar('Salvo no catálogo!') } catch (e) { avisar(e.message, { tipo: 'erro' }) }
   }
 
-  return (
+  // Vai direto no <body>: dentro do formulário a gaveta ficava presa no meio da tela.
+  return createPortal(
     <div className="folha-fundo" onClick={fechar}>
       <div className="folha" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Meu catálogo">
         <div className="folha-alca" />
@@ -68,5 +70,5 @@ export default function FolhaCatalogo({ itensDoc, aoAdicionar, fechar }) {
         </div>
       </div>
     </div>
-  )
+  , document.body)
 }

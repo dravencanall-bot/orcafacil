@@ -8,8 +8,9 @@ export function usePro() {
   return !nuvemAtiva || Boolean(conta?.pro)
 }
 
-// Os 5 recursos exclusivos, usados na página do plano, nos cadeados e na comemoração.
+// Os recursos exclusivos, usados na página do plano, nos cadeados e na comemoração.
 export const RECURSOS_PRO = [
+  { id: 'foto', icone: '📸', titulo: 'Orçamento por foto com IA', texto: 'Tire uma foto do serviço e a inteligência artificial sugere os itens, as quantidades e os valores. Você confere e manda.' },
   { id: 'cobrar', icone: '💰', titulo: 'Cobrança pronta no WhatsApp', texto: 'O app separa quem ainda não pagou e monta a mensagem com o seu Pix. Um toque e o cliente é lembrado.' },
   { id: 'visto', icone: '👀', titulo: 'Saiba quando o cliente abriu', texto: '"Dona Maria abriu seu orçamento agora." Você chama na hora certa e fecha mais.' },
   { id: 'catalogo', icone: '📋', titulo: 'Catálogo de serviços', texto: 'Seus serviços e preços salvos. Monta o orçamento em 3 toques, sem digitar tudo de novo.' },

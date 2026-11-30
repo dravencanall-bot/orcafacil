@@ -29,6 +29,8 @@ export default function Admin() {
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [liberado, setLiberado] = useState(null)
+  const [ia, setIa] = useState(null)
+  useEffect(() => { supabase.rpc('admin_ia').then((r) => setIa(r.error ? null : r.data)) }, [])
 
   const carregar = useCallback(async (b = '') => {
     setCarregando(true)
@@ -121,6 +123,7 @@ export default function Admin() {
         {resumo && <div><span>Novos (7 dias)</span><strong>{resumo.novos_7d}</strong></div>}
         {resumo && <div><span>Recebido no mês</span><strong>{dinheiro(resumo.receita_mes)}</strong></div>}
         {resumo && <div><span>Recebido no total</span><strong>{dinheiro(resumo.receita_total)}</strong></div>}
+        {ia && <div><span>IA no mês ({ia.usos_mes} usos)</span><strong>US$ {Number(ia.custo_mes).toFixed(2)}</strong></div>}
       </div>
       {!resumo && !carregando && <p className="dica">Para ver faturamento, telefone e último acesso de cada pessoa, rode o arquivo painel-v2.sql no Supabase.</p>}
 
