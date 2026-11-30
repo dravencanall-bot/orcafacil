@@ -9,6 +9,7 @@ import { hojeISO } from '../lib/formato.js'
 import { EXEMPLO } from '../lib/modelos.js'
 import Documento, { ESTILOS } from '../components/Documento.jsx'
 import Cadeado from '../components/Cadeado.jsx'
+import Icone from '../components/Icone.jsx'
 
 const EXEMPLO_DOC = { ...EXEMPLO.doc, data: hojeISO(), itens: EXEMPLO.doc.itens.slice(0, 2), obs: '', garantia: '', prazo: '', pagamento: '' }
 
@@ -67,6 +68,19 @@ export default function Perfil({ voltar }) {
     <form onSubmit={salvar} className="formulario">
       <h1>Meus dados</h1>
       <p className="dica">Isso aparece no topo de todos os seus orçamentos.</p>
+      {nuvemAtiva && user && (
+        <fieldset className="sua-conta">
+          <legend>Sua conta</legend>
+          <p className="dica">Conectado como <strong>{user.email}</strong>. Seus orçamentos ficam salvos na conta.</p>
+          <div className="acoes-linha">
+            <a className="botao" href="#/plano">Meu plano</a>
+            {admin && <a className="botao principal" href="#/admin">Painel do dono</a>}
+            <button type="button" className="botao sair" onClick={() => confirm('Sair da sua conta neste aparelho? Seus orçamentos continuam salvos na conta.') && sair()}>
+              <Icone nome="sair" tamanho={18} /> Sair da conta
+            </button>
+          </div>
+        </fieldset>
+      )}
       <fieldset>
         <legend>Seu negócio</legend>
         <label>Nome ou nome do negócio*<input value={p.nome} onChange={(e) => set('nome', e.target.value)} placeholder="Ex.: João Elétrica" /></label>
@@ -141,17 +155,6 @@ export default function Perfil({ voltar }) {
       </fieldset>
 
       {erro && <p className="erro">{erro}</p>}
-      {nuvemAtiva && user && (
-        <fieldset>
-          <legend>Sua conta</legend>
-          <p className="dica">Conectado como <strong>{user.email}</strong>. Seus orçamentos ficam salvos na conta.</p>
-          <div className="acoes-linha">
-            <a className="botao" href="#/plano">Meu plano</a>
-            {admin && <a className="botao principal" href="#/admin">Painel do dono</a>}
-            <button type="button" className="botao" onClick={() => confirm('Sair da conta neste aparelho?') && sair()}>Sair</button>
-          </div>
-        </fieldset>
-      )}
       <div className="barra-fixa"><button className="botao principal grande" disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar'}</button></div>
     </form>
   )

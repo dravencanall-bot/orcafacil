@@ -17,6 +17,7 @@ h1 { font-size: 1.4rem; margin: 8px 0 16px; }
   border: 1px solid var(--borda); background: #fff; color: var(--texto); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; min-height: 44px; }
 .botao.principal { background: var(--verde); border-color: var(--verde); color: #fff; }
 .botao.whatsapp { background: var(--zap); border-color: var(--zap); color: #fff; }
+.botao.sair { color: #b91c1c; border-color: #fca5a5; }
 .botao.grande { padding: 14px 18px; font-size: 1.05rem; width: 100%; }
 .botao-x { border: none; background: none; font-size: 1.6rem; color: var(--suave); cursor: pointer; width: 36px; }
 .botao-perigo { display: block; margin: 24px auto 0; background: none; border: none; color: #b91c1c; font: inherit; text-decoration: underline; cursor: pointer; }
