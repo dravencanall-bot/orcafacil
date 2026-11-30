@@ -6,6 +6,7 @@ import { dinheiro, totais, linkWhatsApp, hojeISO, somarDias, dataBR } from '../l
 import { EXEMPLO } from '../lib/modelos.js'
 import { perfilVazio } from '../lib/dados.js'
 import { registrarAbertura } from '../lib/aberturas.js'
+import { saldo } from '../lib/cobranca.js'
 import { aprovarNoServidor, aprovacaoPublica } from '../lib/aprovacoes.js'
 
 // Botão "Aprovar orçamento" do cliente.
@@ -81,6 +82,7 @@ export default function Publico({ codigo, id, exemplo }) {
   const recibo = doc.tipo === 'recibo'
   const { total } = totais(doc)
   const num = String(doc.numero).padStart(4, '0')
+  const { recebido, falta } = saldo(doc)
 
   const aprovar = linkWhatsApp(perfil.telefone, `Olá, ${perfil.nome}! Aprovo o orçamento nº ${num} no valor de ${dinheiro(total)}. Quando podemos agendar?`)
   const duvida = linkWhatsApp(perfil.telefone, `Olá, ${perfil.nome}! Tenho uma dúvida sobre o orçamento nº ${num}.`)
@@ -121,7 +123,8 @@ export default function Publico({ codigo, id, exemplo }) {
           </div>
         )}
         {recibo && <div className="acoes nao-imprimir"><button className="botao" onClick={() => window.print()}>Baixar PDF</button></div>}
-        {!recibo && <PixBox perfil={perfil} valor={total} identificador={`ORC${doc.numero}`} />}
+        {!recibo && recebido > 0 && <p className="faixa-saldo nao-imprimir">Já pago: {dinheiro(recebido)} · <strong>Falta pagar: {dinheiro(falta)}</strong></p>}
+        {!recibo && falta > 0 && <PixBox perfil={perfil} valor={falta} identificador={`ORC${doc.numero}`} />}
         <a className="propaganda nao-imprimir" href="/">
           Você é profissional autônomo? <strong>Faça orçamentos assim de graça →</strong>
         </a>

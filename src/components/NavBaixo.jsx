@@ -6,8 +6,8 @@ import Icone from './Icone.jsx'
 // Menu fixo embaixo, do jeito dos apps de celular.
 export default function NavBaixo({ pagina }) {
   const [menu, setMenu] = useState(false)
-  const { cobrar, lembrar } = paraCobrar(listarDocs())
-  const pendentes = cobrar.length + lembrar.length
+  // A bolinha conta só quem precisa de lembrete hoje (atrasado, vence hoje ou sem resposta).
+  const { hoje: pendentes } = paraCobrar(listarDocs())
   const ativo = (p) => (p.includes(pagina || '') ? 'ativo' : '')
 
   return (
