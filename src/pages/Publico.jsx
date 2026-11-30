@@ -6,6 +6,7 @@ import { dinheiro, totais, linkWhatsApp, hojeISO, somarDias, dataBR } from '../l
 import { EXEMPLO } from '../lib/modelos.js'
 import { perfilVazio } from '../lib/dados.js'
 import { registrarAbertura } from '../lib/aberturas.js'
+import { nuvemAtiva } from '../lib/supabase.js'
 import { saldo } from '../lib/cobranca.js'
 import { aprovarNoServidor, aprovacaoPublica } from '../lib/aprovacoes.js'
 
@@ -63,7 +64,9 @@ const dadosExemplo = () => ({ doc: { ...EXEMPLO.doc, data: hojeISO() }, perfil: 
 // Página que o CLIENTE abre pelo link do WhatsApp.
 // Com "exemplo", mostra um orçamento de demonstração (para quem ainda não usa o app).
 export default function Publico({ codigo, id, exemplo }) {
-  const [dados, setDados] = useState(() => (exemplo ? dadosExemplo() : id ? undefined : decodificar(codigo || '')))
+  // Link comprido (#/v/...) traz todos os dados dentro do próprio link, então qualquer pessoa conseguiria
+  // montar um falso (com outra chave Pix) usando o endereço do app. Com contas ligadas, só vale o link curto.
+  const [dados, setDados] = useState(() => (exemplo ? dadosExemplo() : id ? undefined : nuvemAtiva ? null : decodificar(codigo || '')))
   useEffect(() => { if (id) buscarPublico(id).then((d) => { setDados(d); if (d) registrarAbertura(id) }) }, [id])
   useEffect(() => {
     if (!dados?.doc) return

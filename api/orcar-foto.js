@@ -107,6 +107,18 @@ export default async function handler(req, res) {
     'Monte a sugestão de orçamento.',
   ].filter(Boolean).join('\n')
 
+  // Reserva o uso antes de chamar a IA (o banco confere o limite um pedido por vez, sem furar).
+  const reserva = await banco.rpc('ia_reservar', { qtd_fotos: fotos.length })
+  if (reserva.error) {
+    const msg = reserva.error.message || ''
+    if (/LIMITE_IA/.test(msg)) return res.status(429).json({ erro: `Você já usou os ${uso.data.limite} orçamentos com IA deste mês. Volta a liberar no dia 1º.`, codigo: 'LIMITE_IA' })
+    if (/SEM_PRO/.test(msg)) return res.status(403).json({ erro: 'O orçamento por foto é do plano Pro.', codigo: 'SEM_PRO' })
+    if (/ia_reservar/.test(msg)) return res.status(503).json({ erro: 'Falta rodar o arquivo seguranca.sql no Supabase.' })
+    return res.status(401).json({ erro: 'Entre na sua conta de novo.' })
+  }
+  const chave = reserva.data.chave
+  const devolver = () => banco.rpc('ia_devolver', { p_chave: chave }).then(() => {}, () => {})
+
   const ia = new Anthropic()
   const usaReserva = /^claude-(opus-5|sonnet-5-5|fable)/.test(MODELO)
   let resposta
@@ -127,6 +139,7 @@ export default async function handler(req, res) {
       }],
     })
   } catch (e) {
+    await devolver() // deu erro: não conta como uso
     console.error('orcar-foto IA', e.status, e.message)
     if (e instanceof Anthropic.AuthenticationError) return res.status(503).json({ erro: 'A chave da IA está errada. O dono do app precisa conferir na Vercel.' })
     if (e instanceof Anthropic.RateLimitError) return res.status(503).json({ erro: 'A IA está ocupada agora. Tente de novo em 1 minuto.' })
@@ -134,14 +147,14 @@ export default async function handler(req, res) {
     return res.status(502).json({ erro: 'Não consegui falar com a IA agora. Tente de novo.' })
   }
 
-  if (resposta.stop_reason === 'refusal') return res.status(422).json({ erro: 'A IA não conseguiu analisar essas fotos. Tente outras fotos.' })
+  if (resposta.stop_reason === 'refusal') { await devolver(); return res.status(422).json({ erro: 'A IA não conseguiu analisar essas fotos. Tente outras fotos.' }) }
   const bloco = resposta.content.find((b) => b.type === 'text')
   let dados
-  try { dados = JSON.parse(bloco?.text || '') } catch { return res.status(502).json({ erro: 'A IA respondeu de um jeito estranho. Tente de novo.' }) }
+  try { dados = JSON.parse(bloco?.text || '') } catch { await devolver(); return res.status(502).json({ erro: 'A IA respondeu de um jeito estranho. Tente de novo.' }) }
 
   const custo = custoEmDolar(resposta.usage)
-  const reg = await banco.rpc('ia_registrar', { qtd_fotos: fotos.length, custo })
-  if (reg.error) console.error('orcar-foto registrar', reg.error.message)
+  const reg = await banco.rpc('ia_concluir', { p_chave: chave, custo })
+  if (reg.error) console.error('orcar-foto concluir', reg.error.message)
 
   const num = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Math.round(Number(n) * 100) / 100 : 0)
   const itens = (dados.itens || []).map((i) => ({
@@ -157,7 +170,7 @@ export default async function handler(req, res) {
     itens,
     avisos: (dados.avisos || []).map(String).slice(0, 4),
     prazo: String(dados.prazo || ''),
-    usados: reg.data?.usados ?? uso.data.usados + 1,
+    usados: reserva.data.usados ?? uso.data.usados + 1,
     limite: uso.data.limite,
     custo_usd: Math.round(custo * 10000) / 10000,
   })

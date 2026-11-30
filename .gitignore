@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Chaves e senhas: nunca vão para o GitHub
+.env
+.env.*
+!.env.example
