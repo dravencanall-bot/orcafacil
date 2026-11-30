@@ -7,6 +7,8 @@ import { MODELOS } from '../lib/modelos.js'
 import { lerCatalogo } from '../lib/catalogo.js'
 import FolhaCatalogo from '../components/FolhaCatalogo.jsx'
 import FolhaVoz from '../components/FolhaVoz.jsx'
+import FolhaFoto from '../components/FolhaFoto.jsx'
+import { usePro } from '../lib/pro.js'
 import Icone from '../components/Icone.jsx'
 
 const itemVazio = (tipo = 'servico') => ({ desc: '', qtd: '1', valor: '', tipo })
@@ -75,6 +77,13 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
     const cheios = d.itens.filter((i) => i.desc.trim() || String(i.valor).trim())
     return { ...d, itens: [...cheios, ...novos] }
   })
+  // Da foto (IA): mesma ideia da voz, e o prazo sugerido entra se o campo estiver vazio.
+  const [foto, setFoto] = useState(false)
+  const pro = usePro()
+  const daFoto = (novos, prazo) => setDoc((d) => {
+    const cheios = d.itens.filter((i) => i.desc.trim() || String(i.valor).trim())
+    return { ...d, itens: [...cheios, ...novos], prazo: d.prazo || (d.tipo === 'recibo' ? '' : prazo || '') }
+  })
   const addItem = (tipo) => setDoc((d) => ({ ...d, itens: [...d.itens, itemVazio(tipo)] }))
   const tirarItem = (k) => setDoc((d) => ({ ...d, itens: d.itens.length > 1 ? d.itens.filter((_, j) => j !== k) : [itemVazio()] }))
   const vazio = doc.itens.every((i) => !i.desc.trim() && !String(i.valor).trim())
@@ -134,6 +143,12 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
         <label>WhatsApp do cliente<input value={doc.cliente.telefone} onChange={(e) => setCliente('telefone', e.target.value)} placeholder="(11) 98888-7777" inputMode="tel" /></label>
         <label>Endereço do serviço<input value={doc.cliente.endereco} onChange={(e) => setCliente('endereco', e.target.value)} placeholder="Rua, número, bairro" /></label>
       </fieldset>
+
+      <button type="button" className="botao-catalogo botao-foto" onClick={() => setFoto(true)}>
+        <span className="botao-catalogo-icone"><Icone nome="camera" /></span>
+        <span><strong>Orçar por foto com IA <span className="selo-pro pequeno">PRO</span></strong><small>{pro ? 'Tire uma foto do serviço e a IA sugere itens e valores' : 'A IA olha a foto e monta o orçamento pra você'}</small></span>
+      </button>
+      {foto && <FolhaFoto aoColocar={daFoto} fechar={() => setFoto(false)} />}
 
       <button type="button" className="botao-catalogo botao-voz" onClick={() => setVoz(true)}>
         <span className="botao-catalogo-icone"><Icone nome="microfone" /></span>

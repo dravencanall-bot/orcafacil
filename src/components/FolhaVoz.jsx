@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { lerFala, vozDisponivel, ouvir } from '../lib/voz.js'
 import { dinheiro, lerNumero } from '../lib/formato.js'
@@ -42,7 +43,8 @@ export default function FolhaVoz({ aoColocar, fechar }) {
   const soma = itens.reduce((s, i) => s + lerNumero(i.qtd) * lerNumero(i.valor), 0)
   const colocar = () => { parar.current?.(); aoColocar(lerFala(texto)); fechar() }
 
-  return (
+  // Vai direto no <body>: dentro do formulário a gaveta ficava presa no meio da tela.
+  return createPortal(
     <div className="folha-fundo" onClick={fechar}>
       <div className="folha folha-voz" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Falar o orçamento">
         <div className="folha-alca" />
@@ -84,5 +86,5 @@ export default function FolhaVoz({ aoColocar, fechar }) {
         </div>
       </div>
     </div>
-  )
+  , document.body)
 }

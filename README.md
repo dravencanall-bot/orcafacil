@@ -25,3 +25,8 @@ npm run dev      # abre em http://localhost:5173
 npm run build    # gera a pasta dist/ para publicar
 ```
 Feito com React + Vite. Sem servidor: tudo roda no navegador.
+
+## Orçamento por foto com IA (Pro)
+- O profissional tira fotos (ou escolhe um vídeo) do serviço e a IA da Anthropic sugere itens, quantidades e valores.
+- A chave fica só na Vercel, na variável `ANTHROPIC_API_KEY`. Opcional: `IA_MODELO` (padrão `claude-opus-5-5`).
+- Limite: 30 usos por mês por assinante (função `limite_ia()` em `supabase/foto-ia.sql`). O custo de cada uso fica salvo e aparece no Painel do dono.

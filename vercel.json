@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/orcar-foto.js": { "maxDuration": 60 }
+  }
+}
