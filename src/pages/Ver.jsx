@@ -5,7 +5,7 @@ import { pegarDoc, lerPerfil, salvarDoc, apagarDoc, linkPublico, comStatus } fro
 import { usePro } from '../lib/pro.js'
 import { useAberturas, marcarVisto } from '../lib/aberturas.js'
 import { avisar, tempoAtras } from '../lib/avisos.js'
-import { mensagemCobranca } from '../lib/cobranca.js'
+import { mensagemCobranca, tomSugerido, saldo, situacaoVencimento } from '../lib/cobranca.js'
 import { nuvemAtiva } from '../lib/supabase.js'
 import { soltarConfete } from '../components/Confete.jsx'
 import { dinheiro, totais, linkWhatsApp } from '../lib/formato.js'
@@ -27,6 +27,8 @@ export default function Ver({ id }) {
 
   const recibo = doc.tipo === 'recibo'
   const { total } = totais(doc)
+  const { recebido, falta } = saldo(doc)
+  const venc = situacaoVencimento(doc)
   const link = linkPublico(doc, perfil)
   const nomeTipo = recibo ? 'recibo' : 'orçamento'
   const primeiroNome = (doc.cliente?.nome || '').split(' ')[0]
@@ -39,7 +41,7 @@ export default function Ver({ id }) {
     const novo = comStatus(doc, status)
     setDoc(novo)
     salvarDoc(novo).catch((e) => setAviso(e.message))
-    if (status === 'pago') { soltarConfete(); avisar(`💸 ${dinheiro(total)} no bolso!`) }
+    if (status === 'pago') { soltarConfete(); avisar(`💸 ${dinheiro(falta)} no bolso!`) }
     if (status === 'aprovado') avisar('Fechou! 🤝 Agora é só receber.')
   }
 
@@ -50,7 +52,7 @@ export default function Ver({ id }) {
 
   const cobrar = () => {
     if (!pro) { location.hash = '/plano'; return }
-    window.open(linkWhatsApp(doc.cliente?.telefone, mensagemCobranca(doc, perfil, link)), '_blank')
+    window.open(linkWhatsApp(doc.cliente?.telefone, mensagemCobranca(doc, perfil, link, tomSugerido(doc))), '_blank')
     const novo = { ...doc, cobradoEm: new Date().toISOString(), cobrancas: (doc.cobrancas || 0) + 1 }
     setDoc(novo)
     salvarDoc(novo).catch(() => {})
@@ -79,6 +81,12 @@ export default function Ver({ id }) {
             <a href="#/plano" className="faixa-visto travada"><span className="olhinho">🔒</span><span>Quer saber se o cliente já abriu? <strong>Seja Pro</strong></span></a>
           )
         )}
+        {!recibo && doc.status === 'aprovado' && (
+          <a href="#/cobrar" className="faixa-saldo">
+            {recebido > 0 ? <>Recebido {dinheiro(recebido)} · <strong>falta {dinheiro(falta)}</strong></> : <>Falta receber <strong>{dinheiro(falta)}</strong></>}
+            {venc.atraso !== null ? <> · <span className={`selo-venc ${venc.classe}`}>{venc.texto}</span></> : ' · combine a data de pagamento →'}
+          </a>
+        )}
         {!recibo && doc.status === 'aprovado' ? (
           <button className="botao dourado grande" onClick={cobrar}>💰 Cobrar no WhatsApp {!pro && '🔒'}</button>
         ) : (
@@ -104,7 +112,7 @@ export default function Ver({ id }) {
       </div>
 
       <Documento doc={doc} perfil={perfil} marca={!conta?.pro} pro={pro} />
-      {!recibo && <PixBox perfil={perfil} valor={total} identificador={`ORC${doc.numero}`} />}
+      {!recibo && <PixBox perfil={perfil} valor={doc.status === 'aprovado' ? falta : total} identificador={`ORC${doc.numero}`} />}
 
       <button className="botao-perigo nao-imprimir" onClick={apagar}>Apagar {nomeTipo}</button>
     </section>

@@ -78,7 +78,7 @@ export default function Inicio() {
 
   const visiveis = docs.filter((d) => filtro === 'todos' || (filtro === 'recibo' ? d.tipo === 'recibo' : d.tipo !== 'recibo' && d.status === filtro))
   const r = resumoDoMes(docs, mesAtual())
-  const { cobrar, lembrar, totalCobrar } = paraCobrar(docs)
+  const { cobrar, lembrar, totalCobrar, atrasados, vencemHoje } = paraCobrar(docs)
 
   return (
     <section className="pagina">
@@ -107,7 +107,7 @@ export default function Inicio() {
           <span className="cartao-cobrar-icone">💰</span>
           <span>
             {cobrar.length > 0
-              ? <><strong>{dinheiro(totalCobrar)} para receber</strong><small>{cobrar.length} cliente(s) aprovaram e ainda não pagaram</small></>
+              ? <><strong>{dinheiro(totalCobrar)} para receber</strong><small>{atrasados > 0 ? `⚠️ ${atrasados} atrasado(s)${vencemHoje ? ` · ${vencemHoje} vence(m) hoje` : ''}` : vencemHoje > 0 ? `${vencemHoje} vence(m) hoje: toque para cobrar` : `${cobrar.length} cliente(s) aprovaram e ainda não pagaram`}</small></>
               : <><strong>{lembrar.length} orçamento(s) sem resposta</strong><small>Mande um lembrete e feche mais</small></>}
           </span>
           <Icone nome="avancar" />

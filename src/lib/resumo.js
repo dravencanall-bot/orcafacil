@@ -1,4 +1,5 @@
 // Números do mês: quanto orçou, fechou e recebeu.
+import { saldo } from './cobranca.js'
 import { totais } from './formato.js'
 
 export const mesDe = (iso) => (iso || '').slice(0, 7)
@@ -43,7 +44,7 @@ export function resumoDoMes(docs, mes) {
     orcado: soma(orcados), qtdOrcado: orcados.length,
     fechado: soma(fechados), qtdFechado: fechados.length,
     recebido: soma(recebidosOrc) + soma(recibos), qtdRecebido: recebidosOrc.length + recibos.length,
-    aReceber: soma(aReceber), qtdAReceber: aReceber.length,
+    aReceber: aReceber.reduce((s, d) => s + saldo(d).falta, 0), qtdAReceber: aReceber.length,
     taxa: orcados.length ? Math.round((orcados.filter((d) => ['aprovado', 'pago'].includes(d.status)).length / orcados.length) * 100) : 0,
     ticket: fechados.length ? soma(fechados) / fechados.length : 0,
     topServicos: Object.entries(servicos).sort((a, b) => b[1] - a[1]).slice(0, 3),

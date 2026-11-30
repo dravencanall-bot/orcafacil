@@ -142,7 +142,7 @@ export function comStatus(doc, status) {
   const novo = { ...doc, status }
   if (status === 'enviado' && !doc.enviadoEm) novo.enviadoEm = agora
   if (status === 'aprovado' && !doc.aprovadoEm) novo.aprovadoEm = agora
-  if (status === 'pago') { if (!doc.pagoEm) novo.pagoEm = agora; if (!doc.aprovadoEm) novo.aprovadoEm = agora }
+  if (status === 'pago') { if (!doc.pagoEm) novo.pagoEm = agora; if (!doc.aprovadoEm) novo.aprovadoEm = agora; delete novo.recebido }
   return novo
 }
 
