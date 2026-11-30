@@ -6,6 +6,7 @@ import { atualizarConta } from '../lib/conta.js'
 import { MODELOS } from '../lib/modelos.js'
 import { lerCatalogo } from '../lib/catalogo.js'
 import FolhaCatalogo from '../components/FolhaCatalogo.jsx'
+import FolhaVoz from '../components/FolhaVoz.jsx'
 import Icone from '../components/Icone.jsx'
 
 const itemVazio = (tipo = 'servico') => ({ desc: '', qtd: '1', valor: '', tipo })
@@ -68,6 +69,12 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
     const v = d.itens.findIndex((i) => !i.desc.trim() && !String(i.valor).trim())
     return { ...d, itens: v >= 0 ? d.itens.map((i, j) => (j === v ? novo : i)) : [...d.itens, novo] }
   })
+  // Da voz: os itens falados ocupam as linhas vazias e o resto vai pro fim.
+  const [voz, setVoz] = useState(false)
+  const daVoz = (novos) => setDoc((d) => {
+    const cheios = d.itens.filter((i) => i.desc.trim() || String(i.valor).trim())
+    return { ...d, itens: [...cheios, ...novos] }
+  })
   const addItem = (tipo) => setDoc((d) => ({ ...d, itens: [...d.itens, itemVazio(tipo)] }))
   const tirarItem = (k) => setDoc((d) => ({ ...d, itens: d.itens.length > 1 ? d.itens.filter((_, j) => j !== k) : [itemVazio()] }))
   const vazio = doc.itens.every((i) => !i.desc.trim() && !String(i.valor).trim())
@@ -127,6 +134,12 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
         <label>WhatsApp do cliente<input value={doc.cliente.telefone} onChange={(e) => setCliente('telefone', e.target.value)} placeholder="(11) 98888-7777" inputMode="tel" /></label>
         <label>Endereço do serviço<input value={doc.cliente.endereco} onChange={(e) => setCliente('endereco', e.target.value)} placeholder="Rua, número, bairro" /></label>
       </fieldset>
+
+      <button type="button" className="botao-catalogo botao-voz" onClick={() => setVoz(true)}>
+        <span className="botao-catalogo-icone"><Icone nome="microfone" /></span>
+        <span><strong>Falar o orçamento</strong><small>Fale os serviços e valores, o app preenche pra você</small></span>
+      </button>
+      {voz && <FolhaVoz aoColocar={daVoz} fechar={() => setVoz(false)} />}
 
       <button type="button" className={`botao-catalogo ${temCatalogo ? '' : 'vazio'}`} onClick={() => setFolha(true)}>
         <span className="botao-catalogo-icone"><Icone nome="catalogo" /></span>

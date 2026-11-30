@@ -619,3 +619,18 @@ main > * { animation: tela-entra .28s ease-out both; }
 .dica.pequena { font-size: .78rem; margin: -4px 0 0; }
 .dica.centro { text-align: center; margin-top: 16px; }
 .faixa-saldo { display: block; text-decoration: none; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: .92rem; }
+
+/* Orçamento por voz */
+.botao-voz { border-color: #fdba74; background: #fff7ed; color: #9a3412; }
+.botao-voz .botao-catalogo-icone { background: #f97316; }
+.folha-voz { overflow-y: auto; }
+.folha-voz > .dica { margin: 8px 0 4px; }
+.botao-mic { display: grid; place-items: center; width: 84px; height: 84px; margin: 12px auto 4px; border-radius: 50%; border: 0; background: #f97316; color: #fff; cursor: pointer; box-shadow: 0 6px 18px rgba(249,115,22,.35); }
+.botao-mic.ouvindo { background: #dc2626; animation: pulsar-mic 1.2s ease-in-out infinite; }
+@keyframes pulsar-mic { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,.45); } 50% { box-shadow: 0 0 0 16px rgba(220,38,38,0); } }
+.mic-legenda { text-align: center; margin: 0 0 10px; color: var(--suave); font-size: .9rem; }
+.voz-texto { width: 100%; box-sizing: border-box; padding: 12px; font: inherit; font-size: 16px; border-radius: 12px; border: 1px solid #cbd5e1; resize: vertical; }
+.voz-itens { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 6px; }
+.voz-itens li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border-radius: 12px; box-shadow: var(--sombra); }
+.voz-itens li small { display: block; color: var(--suave); font-size: .78rem; }
+.voz-itens .voz-soma { background: transparent; box-shadow: none; padding-top: 2px; }
