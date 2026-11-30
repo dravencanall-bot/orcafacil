@@ -8,6 +8,8 @@ import { lerCatalogo } from '../lib/catalogo.js'
 import FolhaCatalogo from '../components/FolhaCatalogo.jsx'
 import FolhaVoz from '../components/FolhaVoz.jsx'
 import FolhaFoto from '../components/FolhaFoto.jsx'
+import FolhaCalculo from '../components/FolhaCalculo.jsx'
+import { aplicarPreco, calcular, lerCalc } from '../lib/calculo.js'
 import { usePro } from '../lib/pro.js'
 import Icone from '../components/Icone.jsx'
 
@@ -106,6 +108,12 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
   const temMaterial = doc.itens.some(ehMaterial)
 
   const { total } = totais(doc)
+  // Calculadora de preço: só fica no aparelho, nunca vai pro cliente.
+  const [calc, setCalc] = useState(false)
+  const [, refazer] = useState(0)
+  const contaLucro = !recibo && lerCalc(doc.id) ? calcular(lerCalc(doc.id), total) : null
+  const materiaisDoc = doc.itens.filter(ehMaterial).reduce((s, i) => s + lerNumero(i.qtd) * lerNumero(i.valor), 0)
+  const usarPreco = (preco) => setDoc((d) => aplicarPreco(d, preco))
 
   const salvar = async (e) => {
     e.preventDefault()
@@ -143,6 +151,14 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
         <label>WhatsApp do cliente<input value={doc.cliente.telefone} onChange={(e) => setCliente('telefone', e.target.value)} placeholder="(11) 98888-7777" inputMode="tel" /></label>
         <label>Endereço do serviço<input value={doc.cliente.endereco} onChange={(e) => setCliente('endereco', e.target.value)} placeholder="Rua, número, bairro" /></label>
       </fieldset>
+
+      {!recibo && (
+        <button type="button" className="botao-catalogo botao-calc" onClick={() => setCalc(true)}>
+          <span className="botao-catalogo-icone"><Icone nome="calculadora" /></span>
+          <span><strong>Calcular meu preço e lucro</strong><small>Coloque seus gastos e veja quanto cobrar, quanto sobra e quanto guardar</small></span>
+        </button>
+      )}
+      {calc && <FolhaCalculo docId={doc.id} totalAtual={total} materiaisDoc={materiaisDoc} aoAplicar={usarPreco} fechar={() => { setCalc(false); refazer((n) => n + 1) }} />}
 
       <button type="button" className="botao-catalogo botao-foto" onClick={() => setFoto(true)}>
         <span className="botao-catalogo-icone"><Icone nome="camera" /></span>
@@ -183,6 +199,11 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
         <legend>Total</legend>
         <label className="curto">Desconto (R$)<input value={doc.desconto} onChange={(e) => set('desconto', e.target.value)} inputMode="decimal" placeholder="0,00" /></label>
         <div className="total-ao-vivo">Total: <strong>{dinheiro(total)}</strong></div>
+        {contaLucro?.atual && (
+          <button type="button" className={`lucro-privado link ${contaLucro.atual.sobra < 0 ? 'ruim' : ''}`} onClick={() => setCalc(true)}>
+            🔒 {contaLucro.atual.sobra < 0 ? 'Não paga seus gastos' : 'Lucro + reserva'}: <b>{dinheiro(contaLucro.atual.sobra)}</b> · só você vê
+          </button>
+        )}
       </fieldset>
 
       <fieldset>
