@@ -1,0 +1,197 @@
+// Orçamento por voz: transforma o que a pessoa falou em itens do orçamento.
+// Ex.: "troca de 3 tomadas 150 reais, mais material 40"
+//   -> [{ desc: 'Troca de 3 tomadas', qtd: '1', valor: '150', tipo: 'servico' },
+//       { desc: 'Material', qtd: '1', valor: '40', tipo: 'material' }]
+// Roda tudo no aparelho, sem IA e sem custo.
+
+const UNIDADES = {
+  zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
+  dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17,
+  dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70,
+  oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300,
+  quatrocentos: 400, quatrocentas: 400, quinhentos: 500, quinhentas: 500, seiscentos: 600, seiscentas: 600,
+  setecentos: 700, setecentas: 700, oitocentos: 800, oitocentas: 800, novecentos: 900, novecentas: 900,
+}
+const MOEDA = new Set(['reais', 'real', 'conto', 'contos', 'pila', 'pilas', 'pau', 'paus', 'mango', 'mangos', 'reau'])
+const CADA = new Set(['cada', 'unidade', 'unitario', 'peca'])
+// Palavras que separam um item do outro.
+const LIGA = new Set(['mais', 'e', 'tambem', 'depois', 'outro', 'outra', 'com'])
+// Palavras de "enchimento" que sobram no fim da descrição ("... por 150", "... fica 150").
+const SOBRA_FIM = new Set(['por', 'a', 'de', 'no', 'na', 'valor', 'fica', 'ficou', 'sai', 'saiu', 'custa', 'custo', 'e', 'o', 'é', 'total', 'preco', 'preço', 'cobro', 'cobrar', 'vou', 'sendo', 'que', 'em', 'pra', 'para', 'dá', 'da', 'deu', 'cada', 'uma', 'um', 'unidade', 'r$'])
+const SOBRA_INICIO = new Set(['mais', 'e', 'tambem', 'também', 'depois', 'com', 'o', 'a', 'outro', 'outra', 'ai', 'aí', 'então', 'entao', 'né', 'ne'])
+const MATERIAL = /\b(materia(l|is)|pe[çc]as?|produtos?)\b/
+
+const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '')
+
+// "1.500,50" / "1500.5" / "150" -> número; senão null
+function numeroDigitado(t) {
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) return parseFloat(t.replace(/\./g, '').replace(',', '.'))
+  if (/^\d+,\d{1,2}$/.test(t)) return parseFloat(t.replace(',', '.'))
+  if (/^\d+(\.\d{1,2})?$/.test(t)) return parseFloat(t)
+  return null
+}
+
+// Junta números falados por extenso ("cento e cinquenta", "2 mil e 500") num só número.
+function juntarNumeros(palavras) {
+  const saida = []
+  let i = 0
+  const valorDe = (p, seguinte) => {
+    const n = numeroDigitado(p.txt)
+    if (n !== null) return n
+    const s = semAcento(p.txt)
+    if (s === 'mil') return 1000
+    if (s in UNIDADES) {
+      // "um/uma" só vira número quando é claramente valor ("um mil", "uma reais" não existe, então só antes de "mil")
+      if ((s === 'um' || s === 'uma') && semAcento(seguinte?.txt || '') !== 'mil') return null
+      return UNIDADES[s]
+    }
+    return null
+  }
+  while (i < palavras.length) {
+    const v = valorDe(palavras[i], palavras[i + 1])
+    if (v === null) { saida.push(palavras[i]); i++; continue }
+    let total = 0, parte = v === 1000 ? 1000 : v, j = i + 1
+    if (v === 1000) { total = 1000; parte = 0 }
+    while (j < palavras.length) {
+      let k = j
+      const temE = semAcento(palavras[k].txt) === 'e'
+      if (temE) k++
+      if (k >= palavras.length) break
+      const w = valorDe(palavras[k], palavras[k + 1])
+      if (w === null) break
+      // "200 e 4 metros" são coisas diferentes; só junta digitado com digitado depois de "mil"
+      if (w === 1000) { total += (parte || 1) * 1000; parte = 0; j = k + 1; continue }
+      // "200 e 4 metros" / "1500 e duas tomadas" são coisas diferentes
+      if (numeroDigitado(palavras[j - 1].txt) !== null && parte !== 0) break
+      // só soma se a parte nova "cabe" (cento E cinquenta, vinte E cinco, 2 mil E 500)
+      const casa = parte === 0 ? Infinity : parte % 100 === 0 ? 100 : parte % 10 === 0 ? 10 : 1
+      if (w >= casa || (!temE && parte !== 0 && w >= 10)) break
+      parte += w; j = k + 1
+    }
+    saida.push({ txt: String(total + parte), num: total + parte, corte: palavras[j - 1].corte })
+    i = j
+  }
+  return saida
+}
+
+function quebrar(texto) {
+  let t = ` ${String(texto || '')} `
+    .replace(/r\$\s*/gi, ' R$ ')
+    .replace(/(\d)\s*x\b/gi, '$1 x ')
+    .replace(/\n/g, ' , ')
+  // Separa vírgulas e pontos finais de palavras, mas mantém "1.500,00".
+  t = t.replace(/([^\d\s])([,;.!?])/g, '$1 $2 ').replace(/([,;.!?])(\s)/g, ' $1$2').replace(/([,;!?])([^\d\s])/g, '$1 $2')
+  const brutas = t.split(/\s+/).filter(Boolean)
+  const palavras = []
+  for (const b of brutas) {
+    if (/^[,;.!?]+$/.test(b)) { if (palavras.length) palavras[palavras.length - 1].corte = true; continue }
+    palavras.push({ txt: b.replace(/[,;.!?]+$/, '') || b, corte: /[,;!?]$/.test(b) || /[^\d]\.$/.test(b) })
+  }
+  return juntarNumeros(palavras).map((p) => ({ ...p, num: p.num ?? numeroDigitado(p.txt), chave: semAcento(p.txt.toLowerCase()) }))
+}
+
+function limparDesc(ps) {
+  const lista = [...ps]
+  while (lista.length && (SOBRA_INICIO.has(lista[0].chave) || SOBRA_INICIO.has(lista[0].txt.toLowerCase()))) lista.shift()
+  while (lista.length && (SOBRA_FIM.has(lista.at(-1).chave) || SOBRA_FIM.has(lista.at(-1).txt.toLowerCase()) || MOEDA.has(lista.at(-1).chave))) lista.pop()
+  const txt = lista.map((p) => p.txt).join(' ').replace(/\s+/g, ' ').trim()
+  return txt ? txt[0].toUpperCase() + txt.slice(1) : ''
+}
+
+const valorTxt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','))
+
+export function lerFala(texto) {
+  const ps = quebrar(texto)
+  const itens = []
+  let atual = []
+
+  const fechar = (valor, cadaUm) => {
+    const temMat = MATERIAL.test(semAcento(atual.map((p) => p.txt.toLowerCase()).join(' ')))
+    let qtd = 1
+    let desc = atual
+    if (cadaUm) {
+      // "3 tomadas a 50 cada": a primeira quantidade vira Qtd e sai da descrição
+      const k = atual.findIndex((p) => p.num !== null && p.num > 0)
+      if (k >= 0) { qtd = atual[k].num; desc = atual.filter((_, j) => j !== k) }
+    }
+    let d = limparDesc(desc.filter((p) => !CADA.has(p.chave) && !(p.chave === 'uma' && cadaUm)))
+    if (!d && temMat) d = 'Material'
+    if (d || valor !== null) {
+      itens.push({ desc: d || 'Serviço', qtd: valorTxt(qtd), valor: valor === null ? '' : valorTxt(valor), tipo: temMat ? 'material' : 'servico' })
+    }
+    atual = []
+  }
+
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i]
+    if (p.txt === 'R$') continue
+    const prox = ps[i + 1]
+    const ehValor = p.num !== null && (
+      ps[i - 1]?.txt === 'R$' ||
+      (prox && MOEDA.has(prox.chave)) ||
+      (prox && CADA.has(prox.chave)) ||
+      p.corte || !prox ||
+      (prox && LIGA.has(prox.chave) && prox.chave !== 'com')
+    ) && (atual.some((a) => a.num === null && !SOBRA_INICIO.has(a.chave)) ||
+      // valor sozinho ("150 reais") sem item antes sem preço
+      (!atual.length && (ps[i - 1]?.txt === 'R$' || MOEDA.has(prox?.chave)) && !(itens.length && itens.at(-1).valor === '')))
+
+    if (!ehValor) {
+      // Um valor solto ("150 reais") logo depois de um item que ficou sem preço: completa o anterior.
+      if (p.num !== null && (ps[i - 1]?.txt === 'R$' || (prox && MOEDA.has(prox.chave))) && !atual.length && itens.length && itens.at(-1).valor === '') {
+        itens.at(-1).valor = valorTxt(p.num)
+        if (prox && MOEDA.has(prox.chave)) i++
+        continue
+      }
+      atual.push(p)
+      if (p.corte && atual.some((a) => a.num === null && !SOBRA_INICIO.has(a.chave))) {
+        // vírgula sem valor: talvez o valor venha no próximo pedaço ("troca de tomada, 150 reais")
+        const resto = ps.slice(i + 1)
+        const k = resto.findIndex((r) => r.txt !== 'R$')
+        const r = resto[k]
+        const valorLogo = r && r.num !== null && (resto[k - 1]?.txt === 'R$' || MOEDA.has(resto[k + 1]?.chave) || resto[k].corte || k + 1 >= resto.length)
+        if (!valorLogo) fechar(null, false)
+      }
+      continue
+    }
+
+    let valor = p.num
+    let j = i + 1
+    if (ps[j] && MOEDA.has(ps[j].chave)) j++
+    // "150 reais e 50 centavos"
+    if (ps[j]?.chave === 'e' && ps[j + 1]?.num !== null && ps[j + 1] && /^centavos?$/.test(ps[j + 2]?.chave || '')) { valor += ps[j + 1].num / 100; j += 3 }
+    let cadaUm = atual.some((a) => CADA.has(a.chave))
+    if (ps[j] && CADA.has(ps[j].chave)) { cadaUm = true; j++; if (ps[j] && /^(um|uma)$/.test(ps[j].chave)) j++ }
+    fechar(valor, cadaUm)
+    i = j - 1
+  }
+  if (atual.some((a) => a.num === null && !SOBRA_INICIO.has(a.chave))) fechar(null, false)
+  return itens.filter((it) => it.desc !== 'Serviço' || it.valor)
+}
+
+// Reconhecimento de voz do navegador (Chrome/Android e Safari/iPhone). Grátis.
+export function vozDisponivel() {
+  return typeof window !== 'undefined' && !!(window.SpeechRecognition || window.webkitSpeechRecognition)
+}
+
+export function ouvir({ aoTexto, aoFim, aoErro }) {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition
+  const rec = new R()
+  rec.lang = 'pt-BR'
+  rec.continuous = true
+  rec.interimResults = true
+  let final = ''
+  rec.onresult = (e) => {
+    let parcial = ''
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i]
+      if (r.isFinal) final += (final ? ' ' : '') + r[0].transcript.trim()
+      else parcial += r[0].transcript
+    }
+    aoTexto(final, parcial.trim())
+  }
+  rec.onerror = (e) => aoErro?.(e.error)
+  rec.onend = () => aoFim?.(final)
+  rec.start()
+  return () => { try { rec.stop() } catch { /* já parou */ } }
+}
