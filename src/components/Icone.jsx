@@ -16,6 +16,7 @@ const P = {
   avancar: <><path d="M9 6l6 6-6 6" /></>,
   check: <><path d="M5 12l5 5 9-10" /></>,
   camera: <><path d="M4 8h3l2-3h6l2 3h3v12H4z" /><circle cx="12" cy="13" r="4" /></>,
+  sair: <><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /></>,
   microfone: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" /></>,
 }
 

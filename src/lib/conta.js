@@ -83,7 +83,7 @@ export async function sair() {
   limparAparelho()
   limparAberturas()
   limparAprovacoes()
-  location.hash = '/'
+  location.hash = '/entrar'
 }
 
 export const ehPro = (conta) => Boolean(conta?.pro)
