@@ -600,6 +600,18 @@ main > * { animation: tela-entra .28s ease-out both; }
   .item-valor { font-size: .95rem; }
 }
 
+/* Cliente aprovou pelo link */
+.notif-aprovado .notif-olho { background: linear-gradient(135deg, #4ade80, #16a34a); font-size: 1.3rem; animation: none; }
+.faixa-visto.aprovado { background: #dcfce7; color: #166534; }
+.visto.aprovou { color: #15803d; }
+.aprovado-ok { text-align: center; display: grid; gap: 8px; justify-items: center; background: #f0fdf4; border: 2px solid #86efac; }
+.aprovado-ok strong { font-size: 1.25rem; color: #166534; }
+.aprovado-ok p { margin: 0; color: #166534; }
+.aprovado-ok .botao { width: 100%; }
+.aprovado-selo { font-size: 2.4rem; line-height: 1; }
+.confirmar-aprovacao { display: grid; gap: 10px; }
+.confirmar-aprovacao label { display: grid; gap: 4px; font-weight: 600; }
+.confirmar-aprovacao input { width: 100%; padding: 11px 12px; font: inherit; font-size: 16px; font-weight: 400; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
 /* Cobrança: vencimento, entrada e Pix copia e cola */
 .cobranca.atrasado { border-left: 4px solid #dc2626; }
 .cobranca.hoje { border-left: 4px solid #f59e0b; }

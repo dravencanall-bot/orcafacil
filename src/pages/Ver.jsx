@@ -4,11 +4,12 @@ import PixBox from '../components/PixBox.jsx'
 import { pegarDoc, lerPerfil, salvarDoc, apagarDoc, linkPublico, comStatus } from '../lib/dados.js'
 import { usePro } from '../lib/pro.js'
 import { useAberturas, marcarVisto } from '../lib/aberturas.js'
+import { useAprovacoes, marcarAprovacaoVista } from '../lib/aprovacoes.js'
 import { avisar, tempoAtras } from '../lib/avisos.js'
 import { mensagemCobranca, tomSugerido, saldo, situacaoVencimento } from '../lib/cobranca.js'
 import { nuvemAtiva } from '../lib/supabase.js'
 import { soltarConfete } from '../components/Confete.jsx'
-import { dinheiro, totais, linkWhatsApp } from '../lib/formato.js'
+import { dinheiro, totais, linkWhatsApp, dataBR } from '../lib/formato.js'
 import { ir } from '../lib/navegar.js'
 import { tipoFinal } from '../lib/pix.js'
 import { useConta } from '../lib/conta.js'
@@ -22,6 +23,9 @@ export default function Ver({ id }) {
   const { mapa, bloqueado, pronto } = useAberturas()
   const visto = mapa[id]
   useEffect(() => { if (visto) marcarVisto(id) }, [id, visto])
+  const { versao, mapa: aprovadas } = useAprovacoes()
+  useEffect(() => { if (versao) setDoc(pegarDoc(id)) }, [id, versao])
+  useEffect(() => { if (aprovadas[id]) marcarAprovacaoVista(id) }, [id, aprovadas])
 
   if (!doc) return <p className="vazio">Documento não encontrado. <a href="#/">Voltar</a></p>
 
@@ -70,6 +74,12 @@ export default function Ver({ id }) {
   return (
     <section className="pagina">
       <div className="acoes nao-imprimir">
+        {!recibo && doc.aprovadoCliente?.em && (
+          <div className="faixa-visto aprovado">
+            <span className="olhinho">✅</span>
+            <span><strong>{doc.aprovadoCliente.nome || 'O cliente'} aprovou pelo link</strong> · {dataBR(doc.aprovadoCliente.em.slice(0, 10))} ({tempoAtras(doc.aprovadoCliente.em)})</span>
+          </div>
+        )}
         {!recibo && nuvemAtiva && pronto && (doc.status || 'rascunho') !== 'rascunho' && (
           pro ? (
             <div className={`faixa-visto ${visto ? 'sim' : ''}`}>

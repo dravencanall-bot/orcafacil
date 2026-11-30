@@ -4,6 +4,7 @@ import { supabase, nuvemAtiva } from './supabase.js'
 import { sincronizar, minhaConta, limparAparelho } from './dados.js'
 import { baixarCatalogo } from './catalogo.js'
 import { atualizarAberturas, limparAberturas } from './aberturas.js'
+import { atualizarAprovacoes, limparAprovacoes } from './aprovacoes.js'
 
 let estado = { carregando: nuvemAtiva, user: null, conta: null, admin: false, erro: '', pendentes: 0 }
 const ouvintes = new Set()
@@ -58,6 +59,7 @@ async function aoEntrar(user) {
     sincronizadoPara = user.id
     await atualizarConta()
     atualizarAberturas()
+    atualizarAprovacoes()
     mudar({ carregando: false, erro: '' })
   } catch (e) {
     mudar({ carregando: false, erro: e.message })
@@ -80,6 +82,7 @@ export async function sair() {
   await supabase.auth.signOut()
   limparAparelho()
   limparAberturas()
+  limparAprovacoes()
   location.hash = '/'
 }
 
