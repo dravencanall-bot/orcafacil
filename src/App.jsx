@@ -13,6 +13,8 @@ import ProAtivado from './components/ProAtivado.jsx'
 import Catalogo from './pages/Catalogo.jsx'
 import Resumo from './pages/Resumo.jsx'
 import Cobrar from './pages/Cobrar.jsx'
+import Vitrine from './pages/Vitrine.jsx'
+import MinhaVitrine from './pages/MinhaVitrine.jsx'
 import { Termos, Privacidade } from './pages/Legal.jsx'
 import AceitarTermos from './pages/AceitarTermos.jsx'
 import { aceitouTermosAtuais } from './lib/legal.js'
@@ -23,6 +25,14 @@ import Icone from './components/Icone.jsx'
 import { nuvemAtiva } from './lib/supabase.js'
 import { useConta } from './lib/conta.js'
 import { lerPerfil } from './lib/dados.js'
+import { enderecoValido } from './lib/vitrine.js'
+
+// Vitrine da empresa: orcafechou.vercel.app/joao-pintor (sem o "#").
+const enderecoVitrine = () => {
+  let e = ''
+  try { e = decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g, '').toLowerCase() } catch { return null }
+  return enderecoValido(e) ? e : null
+}
 
 // Navegação simples pelo "#" do endereço (ex.: site.com/#/novo).
 function useRota() {
@@ -44,6 +54,9 @@ export default function App() {
   const [pagina, a, b] = useRota()
   const { user, conta, admin, carregando, erro, pendentes } = useConta()
 
+  const vitrine = enderecoVitrine()
+  if (vitrine) return <Vitrine endereco={vitrine} />
+  if (pagina === 'vitrine-exemplo') return <Vitrine exemplo />
   if (pagina === 'v') return <Publico codigo={a} />
   if (pagina === 'o') return <Publico id={a} />
   if (pagina === 'exemplo') return <Publico exemplo />
@@ -71,11 +84,12 @@ export default function App() {
   else if (pagina === 'catalogo') conteudo = <Catalogo />
   else if (pagina === 'resumo') conteudo = <Resumo />
   else if (pagina === 'cobrar') conteudo = <Cobrar />
+  else if (pagina === 'vitrine') conteudo = <MinhaVitrine />
   else conteudo = <Inicio />
 
   const logado = !nuvemAtiva || (user && !carregando && aceitouTermosAtuais(user))
   // Nas telas de preencher (com botão Salvar embaixo) o menu de baixo some.
-  const comMenu = logado && !!lerPerfil().nome && !['novo', 'editar', 'copiar', 'recibo-de', 'perfil', 'nova-senha', 'entrar', 'termos', 'privacidade'].includes(pagina)
+  const comMenu = logado && !!lerPerfil().nome && !['novo', 'editar', 'copiar', 'recibo-de', 'perfil', 'nova-senha', 'entrar', 'termos', 'privacidade', 'vitrine'].includes(pagina)
 
   return (
     <div className={`app ${comMenu ? 'com-menu' : ''}`}>

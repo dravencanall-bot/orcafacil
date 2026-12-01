@@ -74,6 +74,7 @@ export default function Perfil({ voltar }) {
           <p className="dica">Conectado como <strong>{user.email}</strong>. Seus orçamentos ficam salvos na conta.</p>
           <div className="acoes-linha">
             <a className="botao" href="#/plano">Meu plano</a>
+            <a className="botao" href="#/vitrine">Minha vitrine</a>
             {admin && <a className="botao principal" href="#/admin">Painel do dono</a>}
             <button type="button" className="botao sair" onClick={() => confirm('Sair da sua conta neste aparelho? Seus orçamentos continuam salvos na conta.') && sair()}>
               <Icone nome="sair" tamanho={18} /> Sair da conta

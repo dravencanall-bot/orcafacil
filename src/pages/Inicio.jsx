@@ -12,6 +12,7 @@ import { jaInstalado } from '../lib/instalar.js'
 import BotaoInstalar from '../components/BotaoInstalar.jsx'
 import BoasVindas from './BoasVindas.jsx'
 import AvisoPlano from '../components/AvisoPlano.jsx'
+import CartaoVitrine from '../components/CartaoVitrine.jsx'
 import Icone from '../components/Icone.jsx'
 import { soltarConfete } from '../components/Confete.jsx'
 
@@ -119,6 +120,7 @@ export default function Inicio() {
       )}
 
       <PrimeirosPassos perfil={perfil} docs={docs} />
+      <CartaoVitrine />
 
       <div className="acoes-topo">
         <a className="botao principal grande brilho" href="#/novo"><Icone nome="mais" /> Novo orçamento</a>
