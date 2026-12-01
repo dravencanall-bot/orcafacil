@@ -89,7 +89,7 @@ export default function App() {
 
   const logado = !nuvemAtiva || (user && !carregando && aceitouTermosAtuais(user))
   // Nas telas de preencher (com botão Salvar embaixo) o menu de baixo some.
-  const comMenu = logado && !!lerPerfil().nome && !['novo', 'editar', 'copiar', 'recibo-de', 'perfil', 'nova-senha', 'entrar', 'vitrine', 'termos', 'privacidade'].includes(pagina)
+  const comMenu = logado && !!lerPerfil().nome && !['novo', 'editar', 'copiar', 'recibo-de', 'perfil', 'nova-senha', 'entrar', 'termos', 'privacidade', 'vitrine'].includes(pagina)
 
   return (
     <div className={`app ${comMenu ? 'com-menu' : ''}`}>
