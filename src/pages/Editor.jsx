@@ -10,7 +10,8 @@ import FolhaVoz from '../components/FolhaVoz.jsx'
 import FolhaFoto from '../components/FolhaFoto.jsx'
 import FolhaCalculo from '../components/FolhaCalculo.jsx'
 import { aplicarPreco, calcular, lerCalc } from '../lib/calculo.js'
-import { usePro } from '../lib/pro.js'
+import { usePro, economiaAnual } from '../lib/pro.js'
+import { PLANOS } from '../lib/supabase.js'
 import Icone from '../components/Icone.jsx'
 
 const itemVazio = (tipo = 'servico') => ({ desc: '', qtd: '1', valor: '', tipo })
@@ -221,9 +222,10 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
       {erro && <p className="erro">{erro}</p>}
       {limite && (
         <div className="cartao aviso-limite">
-          <strong>Você usou os orçamentos grátis deste mês.</strong>
-          <p>Com o Pro você faz orçamentos ilimitados, por R$ 14,90 por mês. Recibos continuam liberados.</p>
-          <a className="botao principal grande" href="#/plano">Ver o plano Pro</a>
+          <strong>Você usou os orçamentos grátis deste mês. Sinal de que o trabalho está andando! 💪</strong>
+          <p>Com o Pro você manda este e todos os próximos, sem limite. Sai a partir de {dinheiro(economiaAnual(PLANOS).porMes)} por mês, com 7 dias para desistir e receber o dinheiro de volta.</p>
+          <a className="botao dourado grande" href="#/plano">Conhecer o Pro</a>
+          <p className="dica">Prefere esperar? Os recibos continuam liberados e o limite grátis renova no dia 1º.</p>
         </div>
       )}
       <div className="barra-fixa">

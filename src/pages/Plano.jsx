@@ -3,7 +3,19 @@ import { supabase, PLANOS } from '../lib/supabase.js'
 import { useConta, atualizarConta, diasRestantes } from '../lib/conta.js'
 import { dataBR } from '../lib/formato.js'
 import PagamentoManual from '../components/PagamentoManual.jsx'
-import { RECURSOS_PRO } from '../lib/pro.js'
+import { RECURSOS_PRO_ATIVOS, economiaAnual } from '../lib/pro.js'
+import { dinheiro } from '../lib/formato.js'
+import { listarDocs } from '../lib/dados.js'
+import { paraCobrar } from '../lib/cobranca.js'
+import { FOTOS_GRATIS } from '../lib/vitrine.js'
+
+// Benefícios agrupados pelo resultado que trazem (não pela função).
+const GRUPOS = [
+  { titulo: '🤝 Feche mais orçamentos', ids: ['ilimitado', 'visto', 'catalogo'] },
+  { titulo: '⭐ Pareça uma empresa de verdade', ids: ['vitrine', 'marca'] },
+  { titulo: '💸 Receba sem correr atrás', ids: ['cobrar', 'resumo'] },
+]
+const LINKS = { cobrar: 'cobrar', visto: '', catalogo: 'catalogo', marca: 'perfil', resumo: 'resumo', vitrine: 'vitrine' }
 
 // '1' = cobrança automática pelo Mercado Pago (precisa do MP_ACCESS_TOKEN no servidor).
 // Qualquer outro valor = pagamento manual no Pix do dono do app, liberado no painel.
@@ -95,6 +107,10 @@ export default function Plano() {
   }
 
   const dias = diasRestantes(conta)
+  const eco = economiaAnual(PLANOS)
+  const irParaPlanos = () => document.getElementById('escolher-plano')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const recurso = (id) => RECURSOS_PRO_ATIVOS.find((r) => r.id === id)
+
   return (
     <section className="pagina plano-pagina">
       {conta?.pro ? (
@@ -108,7 +124,8 @@ export default function Plano() {
         <div className="plano-hero">
           <span className="selo-pro">PRO</span>
           <h1>Feche mais serviços e receba sem correr atrás</h1>
-          <p>Por menos de 50 centavos por dia. Um único serviço a mais no mês já paga o Pro.</p>
+          <p>No anual sai <strong>{dinheiro(eco.porMes)} por mês</strong>, uns 33 centavos por dia. Um único serviço a mais no ano já paga tudo.</p>
+          <button className="botao dourado grande" onClick={irParaPlanos}>Quero o Pro</button>
           {conta && (
             <div className="uso-gratis">
               <span>Seu plano grátis: {Math.min(conta.usados_mes, conta.limite)} de {conta.limite} orçamentos usados este mês</span>
@@ -118,24 +135,40 @@ export default function Plano() {
         </div>
       )}
 
-      <div className="recursos-pro">
-        <div className="recurso-pro surgir"><span className="recurso-icone">♾️</span><div><strong>Orçamentos ilimitados</strong><p>Sem o limite de {conta?.limite || 5} por mês.</p></div></div>
-        {RECURSOS_PRO.map((r, i) => (
-          <a key={r.id} href={`#/${{ cobrar: 'cobrar', visto: '', catalogo: 'catalogo', marca: 'perfil', resumo: 'resumo' }[r.id]}`} className="recurso-pro surgir" style={{ '--i': i + 1 }}>
-            <span className="recurso-icone">{r.icone}</span>
-            <div><strong>{r.titulo}</strong><p>{r.texto}</p></div>
-          </a>
-        ))}
-      </div>
+      {!conta?.pro && <SeuMomento />}
 
+      <h2 className="plano-titulo">{conta?.pro ? 'O que o seu Pro tem' : 'O que muda com o Pro'}</h2>
+      {GRUPOS.map((g) => (
+        <div key={g.titulo} className="grupo-pro">
+          <h3>{g.titulo}</h3>
+          <div className="recursos-pro">
+            {g.ids.map((id, i) => {
+              if (id === 'ilimitado') return (
+                <div key={id} className="recurso-pro surgir"><span className="recurso-icone">♾️</span><div><strong>Orçamentos ilimitados</strong><p>Sem o limite de {conta?.limite || 5} por mês. Apareceu serviço, você orça na hora.</p></div></div>
+              )
+              const r = recurso(id)
+              if (!r) return null
+              return (
+                <a key={id} href={`#/${LINKS[id] ?? ''}`} className="recurso-pro surgir" style={{ '--i': i + 1 }}>
+                  <span className="recurso-icone">{r.icone}</span>
+                  <div><strong>{r.titulo}</strong><p>{r.texto}</p></div>
+                </a>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+
+      <h2 className="plano-titulo">Grátis x Pro</h2>
       <table className="comparar">
         <thead><tr><th /><th>Grátis</th><th className="col-pro">Pro</th></tr></thead>
         <tbody>
           <tr><td>Orçamentos por mês</td><td>{conta?.limite || 5}</td><td className="col-pro">Ilimitados</td></tr>
-          <tr><td>Recibos e Pix no link</td><td>✓</td><td className="col-pro">✓</td></tr>
+          <tr><td>Recibos, Pix no link e calculadora de lucro</td><td>✓</td><td className="col-pro">✓</td></tr>
           <tr><td>Cobrança pronta no WhatsApp</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Aviso “cliente abriu”</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Catálogo de serviços</td><td>3 itens</td><td className="col-pro">Ilimitado</td></tr>
+          <tr><td>Vitrine da empresa</td><td>{FOTOS_GRATIS} trabalhos</td><td className="col-pro">20 trabalhos + logo</td></tr>
           <tr><td>Logo, cor livre e estilos</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Resumo do mês</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Marca “Feito com OrçaFechou”</td><td>Aparece</td><td className="col-pro">Sem marca</td></tr>
@@ -143,20 +176,67 @@ export default function Plano() {
       </table>
 
       {pedidoPendente && !conta?.pro && <p className="aviso-plano">Recebemos seu aviso de pagamento. Seu Pro será liberado assim que for conferido.</p>}
+      <h2 className="plano-titulo" id="escolher-plano">{conta?.pro ? 'Renovar' : 'Escolha seu plano'}</h2>
       <div className="planos">
-        {Object.entries(PLANOS).map(([id, p]) => (
-          <div key={id} className={`cartao plano ${id === 'anual' ? 'destaque' : ''}`}>
-            {id === 'anual' && <span className="selo">Mais escolhido · economize 33%</span>}
-            <h2>Pro {p.nome}</h2>
-            <p className="preco">{p.rotulo}</p>
-            <button className={id === 'anual' ? 'botao dourado grande' : 'botao principal grande'} onClick={() => assinar(id)} disabled={!!gerando}>
-              {gerando === id ? 'Gerando Pix...' : conta?.pro ? 'Renovar com Pix' : 'Quero o Pro ' + p.nome.toLowerCase()}
-            </button>
-          </div>
-        ))}
+        {['anual', 'mensal'].map((id) => {
+          const p = PLANOS[id]
+          const anual = id === 'anual'
+          return (
+            <div key={id} className={`cartao plano ${anual ? 'destaque' : ''}`}>
+              {anual && <span className="selo">Mais em conta · economize {dinheiro(eco.economia)}</span>}
+              <h2>Pro {p.nome}</h2>
+              {anual ? (
+                <>
+                  <p className="preco"><span className="preco-grande">{dinheiro(eco.porMes)}</span> por mês</p>
+                  <p className="preco-detalhe">Pago uma vez: {dinheiro(p.valor)} por 12 meses. Dá {eco.meses} meses de graça perto do mensal ({dinheiro(eco.cheio)}).</p>
+                </>
+              ) : (
+                <>
+                  <p className="preco"><span className="preco-grande">{dinheiro(p.valor)}</span> por mês</p>
+                  <p className="preco-detalhe">Paga um mês de cada vez. Bom para experimentar.</p>
+                </>
+              )}
+              <button className={anual ? 'botao dourado grande' : 'botao principal grande'} onClick={() => assinar(id)} disabled={!!gerando}>
+                {gerando === id ? 'Gerando Pix...' : conta?.pro ? 'Renovar com Pix' : 'Quero o Pro ' + p.nome.toLowerCase()}
+              </button>
+            </div>
+          )
+        })}
       </div>
       {erro && <p className="erro">{erro}</p>}
-      <p className="dica">Pagamento único por Pix, sem débito automático e sem fidelidade. Perto de vencer, o app te avisa para renovar.{!AUTOMATICO && ' A liberação é conferida por uma pessoa e costuma levar poucas horas.'}</p>
+
+      <div className="cartao garantia">
+        <span className="garantia-icone">🛡️</span>
+        <div>
+          <strong>7 dias para testar sem risco</strong>
+          <p>Não gostou? Peça o dinheiro de volta em até 7 dias depois de pagar e devolvemos tudo pelo Pix. Sem letra miúda. <a href="#/termos">Ver os Termos</a></p>
+        </div>
+      </div>
+
+      <h2 className="plano-titulo">Dúvidas</h2>
+      <div className="duvidas">
+        <details><summary>Como eu pago?</summary><p>Por Pix, direto no app. Você paga, toca em “Já paguei” e manda o comprovante. {AUTOMATICO ? 'O Pro libera sozinho assim que o Pix cai.' : 'Uma pessoa confere e libera, normalmente em poucas horas.'}</p></details>
+        <details><summary>Vai cobrar sozinho todo mês?</summary><p>Não. Não tem débito automático nem fidelidade. Perto de vencer, o app te avisa e você decide se renova.</p></details>
+        <details><summary>E se eu não renovar?</summary><p>Seus orçamentos, recibos e clientes continuam salvos. Você só volta para o plano grátis, com {conta?.limite || 5} orçamentos por mês.</p></details>
+        <details><summary>Já sou Pro e quero renovar antes. Perco dias?</summary><p>Não. Os dias que faltam são somados ao novo período.</p></details>
+      </div>
     </section>
+  )
+}
+
+// O que já aconteceu no app da pessoa e que o Pro resolveria. Só aparece se tiver algo de verdade.
+function SeuMomento() {
+  const docs = listarDocs()
+  const { cobrar, totalCobrar } = paraCobrar(docs)
+  const esperando = docs.filter((d) => d.tipo !== 'recibo' && d.status === 'enviado').length
+  const linhas = []
+  if (totalCobrar > 0) linhas.push(<>Você tem <strong>{dinheiro(totalCobrar)}</strong> para receber de {cobrar.length} {cobrar.length === 1 ? 'cliente' : 'clientes'}. O Pro mostra quem cobrar hoje e já monta a mensagem com seu Pix.</>)
+  if (esperando > 0) linhas.push(<>{esperando} {esperando === 1 ? 'orçamento está' : 'orçamentos estão'} esperando resposta. Com o Pro você sabe quando o cliente abriu e chama na hora certa.</>)
+  if (!linhas.length) return null
+  return (
+    <div className="cartao seu-momento">
+      <strong>No seu app agora</strong>
+      <ul>{linhas.map((l, i) => <li key={i}>{l}</li>)}</ul>
+    </div>
   )
 }
