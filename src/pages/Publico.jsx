@@ -1,5 +1,6 @@
 import Documento from '../components/Documento.jsx'
 import PixBox from '../components/PixBox.jsx'
+import Icone from '../components/Icone.jsx'
 import { useEffect, useState } from 'react'
 import { decodificar, buscarPublico } from '../lib/dados.js'
 import { dinheiro, totais, linkWhatsApp, hojeISO, somarDias, dataBR } from '../lib/formato.js'
@@ -81,7 +82,7 @@ export default function Publico({ codigo, id, exemplo }) {
       </main></div>
     )
   }
-  const { doc, perfil, pro } = dados
+  const { doc, perfil, pro, vitrine } = dados
   const recibo = doc.tipo === 'recibo'
   const { total } = totais(doc)
   const num = String(doc.numero).padStart(4, '0')
@@ -128,6 +129,13 @@ export default function Publico({ codigo, id, exemplo }) {
         {recibo && <div className="acoes nao-imprimir"><button className="botao" onClick={() => window.print()}>Baixar PDF</button></div>}
         {!recibo && recebido > 0 && <p className="faixa-saldo nao-imprimir">Já pago: {dinheiro(recebido)} · <strong>Falta pagar: {dinheiro(falta)}</strong></p>}
         {!recibo && falta > 0 && <PixBox perfil={perfil} valor={falta} identificador={`ORC${doc.numero}`} />}
+        {pro && vitrine && (
+          <a className="cartao-vitrine nao-imprimir" href={`/${vitrine}`} target="_blank" rel="noreferrer" style={{ '--cor': perfil.cor || '#0f766e' }}>
+            <span className="cartao-vitrine-icone"><Icone nome="loja" tamanho={24} /></span>
+            <span><strong>Conheça os trabalhos de {perfil.nome || 'quem fez este orçamento'}</strong><small>Fotos de antes e depois e todos os serviços</small></span>
+            <Icone nome="avancar" />
+          </a>
+        )}
         <a className="propaganda nao-imprimir" href="/">
           Você é profissional autônomo? <strong>Faça orçamentos assim de graça →</strong>
         </a>
