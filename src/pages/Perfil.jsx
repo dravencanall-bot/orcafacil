@@ -80,6 +80,7 @@ export default function Perfil({ voltar }) {
               <Icone nome="sair" tamanho={18} /> Sair da conta
             </button>
           </div>
+          <p className="links-legais"><a href="#/termos">Termos de Uso</a> · <a href="#/privacidade">Privacidade</a></p>
         </fieldset>
       )}
       <fieldset>

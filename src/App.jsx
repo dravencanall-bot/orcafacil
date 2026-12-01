@@ -15,6 +15,9 @@ import Resumo from './pages/Resumo.jsx'
 import Cobrar from './pages/Cobrar.jsx'
 import Vitrine from './pages/Vitrine.jsx'
 import MinhaVitrine from './pages/MinhaVitrine.jsx'
+import { Termos, Privacidade } from './pages/Legal.jsx'
+import AceitarTermos from './pages/AceitarTermos.jsx'
+import { aceitouTermosAtuais } from './lib/legal.js'
 import NavBaixo from './components/NavBaixo.jsx'
 import Avisos from './components/Avisos.jsx'
 import Confete from './components/Confete.jsx'
@@ -57,14 +60,19 @@ export default function App() {
   if (pagina === 'v') return <Publico codigo={a} />
   if (pagina === 'o') return <Publico id={a} />
   if (pagina === 'exemplo') return <Publico exemplo />
+  const legal = pagina === 'termos' ? <Termos /> : pagina === 'privacidade' ? <Privacidade /> : null
 
   let conteudo
-  if (nuvemAtiva && carregando) {
+  if (legal) {
+    conteudo = legal
+  } else if (nuvemAtiva && carregando) {
     conteudo = <p className="vazio">Carregando seus orçamentos...</p>
   } else if (nuvemAtiva && pagina === 'nova-senha') {
     conteudo = <NovaSenha />
   } else if (nuvemAtiva && !user) {
     conteudo = pagina === 'entrar' ? <Entrar modo={a} /> : <BoasVindas />
+  } else if (nuvemAtiva && !aceitouTermosAtuais(user)) {
+    conteudo = <AceitarTermos />
   } else if (pagina === 'novo') conteudo = <Editor tipo={a === 'recibo' ? 'recibo' : 'orcamento'} />
   else if (pagina === 'editar') conteudo = <Editor id={a} />
   else if (pagina === 'copiar') conteudo = <Editor copiaDe={a} />
@@ -79,9 +87,9 @@ export default function App() {
   else if (pagina === 'vitrine') conteudo = <MinhaVitrine />
   else conteudo = <Inicio />
 
-  const logado = !nuvemAtiva || (user && !carregando)
+  const logado = !nuvemAtiva || (user && !carregando && aceitouTermosAtuais(user))
   // Nas telas de preencher (com botão Salvar embaixo) o menu de baixo some.
-  const comMenu = logado && !!lerPerfil().nome && !['novo', 'editar', 'copiar', 'recibo-de', 'perfil', 'nova-senha', 'entrar', 'vitrine'].includes(pagina)
+  const comMenu = logado && !!lerPerfil().nome && !['novo', 'editar', 'copiar', 'recibo-de', 'perfil', 'nova-senha', 'entrar', 'termos', 'privacidade', 'vitrine'].includes(pagina)
 
   return (
     <div className={`app ${comMenu ? 'com-menu' : ''}`}>
