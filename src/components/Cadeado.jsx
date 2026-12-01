@@ -1,4 +1,6 @@
-import { RECURSOS_PRO } from '../lib/pro.js'
+import { RECURSOS_PRO, economiaAnual } from '../lib/pro.js'
+import { PLANOS } from '../lib/supabase.js'
+import { dinheiro } from '../lib/formato.js'
 import Icone from './Icone.jsx'
 
 // Convite para o Pro no lugar de um recurso bloqueado.
@@ -12,6 +14,7 @@ export default function Cadeado({ recurso, titulo, texto, children, compacto = f
         <span className="selo-pro pequeno">PRO</span>
         <strong>{titulo || `${r.icone || ''} ${r.titulo || ''}`}</strong>
         {!compacto && <p>{texto || r.texto}</p>}
+        {!compacto && <small className="cadeado-preco">A partir de {dinheiro(economiaAnual(PLANOS).porMes)} por mês · 7 dias de garantia</small>}
       </div>
       <a className="botao dourado" href="#/plano">{compacto ? 'Liberar' : 'Liberar com o Pro'}</a>
     </div>
