@@ -209,7 +209,7 @@ export default function Plano() {
         <span className="garantia-icone">🛡️</span>
         <div>
           <strong>7 dias para testar sem risco</strong>
-          <p>Não gostou? Peça o dinheiro de volta em até 7 dias depois de pagar e devolvemos tudo pelo Pix. Sem letra miúda.</p>
+          <p>Não gostou? Peça o dinheiro de volta em até 7 dias depois de pagar e devolvemos tudo pelo Pix. Sem letra miúda. <a href="#/termos">Ver os Termos</a></p>
         </div>
       </div>
 
