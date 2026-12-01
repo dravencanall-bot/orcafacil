@@ -5,6 +5,7 @@ import { sincronizar, minhaConta, limparAparelho } from './dados.js'
 import { baixarCatalogo } from './catalogo.js'
 import { atualizarAberturas, limparAberturas } from './aberturas.js'
 import { atualizarAprovacoes, limparAprovacoes } from './aprovacoes.js'
+import { registroAceite } from './legal.js'
 
 let estado = { carregando: nuvemAtiva, user: null, conta: null, admin: false, erro: '', pendentes: 0 }
 const ouvintes = new Set()
@@ -84,6 +85,14 @@ export async function sair() {
   limparAberturas()
   limparAprovacoes()
   location.hash = '/entrar'
+}
+
+// Quem já tinha conta antes dos termos (ou de uma versão nova) aceita aqui.
+// Fica gravado na conta (versão + data), junto com a data do servidor do Supabase.
+export async function aceitarTermos() {
+  const { data, error } = await supabase.auth.updateUser({ data: registroAceite() })
+  if (error) throw error
+  mudar({ user: data.user })
 }
 
 export const ehPro = (conta) => Boolean(conta?.pro)

@@ -25,6 +25,7 @@ export default function BoasVindas({ logado }) {
           <li>✓ Controle do que foi aprovado e pago no mês</li>
         </ul>
         {nuvemAtiva && !logado && <p className="ja-tenho">Já tem conta? <a href="#/entrar">Entrar</a></p>}
+        <p className="links-legais"><a href="#/termos">Termos de Uso</a> · <a href="#/privacidade">Privacidade</a></p>
       </section>
     )
 }
