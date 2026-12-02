@@ -19,13 +19,42 @@ export const somarDias = (iso, dias) => {
   return d.toISOString().slice(0, 10)
 }
 
-// Aceita "1.234,56", "1234.56", "150" etc.
+// Aceita "1.234,56", "1.234", "23.000", "1234.56", "150" etc.
+// Sem vírgula, ponto seguido de grupos de 3 dígitos é separador de milhar ("23.000" = 23 mil).
 export const lerNumero = (txt) => {
   if (typeof txt === 'number') return txt
   let s = String(txt || '').trim().replace(/[^\d.,-]/g, '')
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.')
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '')
   const n = parseFloat(s)
   return isNaN(n) ? 0 : n
+}
+
+// Campo de dinheiro: o que a pessoa digita vira reais na hora, com ponto de milhar.
+// "23000" -> "23.000" · "1500,5" -> "1.500,5" · a vírgula separa os centavos (no máximo 2).
+export function mascaraDinheiro(txt) {
+  const s = String(txt ?? '').replace(/[^\d,]/g, '')
+  if (!s) return ''
+  const k = s.indexOf(',')
+  let inteiro = (k >= 0 ? s.slice(0, k) : s).replace(/^0+(?=\d)/, '').slice(0, 9)
+  if (!inteiro) inteiro = '0'
+  const comMilhar = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return k >= 0 ? `${comMilhar},${s.slice(k + 1).replace(/,/g, '').slice(0, 2)}` : comMilhar
+}
+
+// Valor guardado (número ou texto antigo, ex. "150", "23.5") -> como aparece no campo.
+export function valorNoCampo(v) {
+  if (v === '' || v === null || v === undefined) return ''
+  if (typeof v === 'string' && mascaraDinheiro(v) === v) return v
+  const centavos = Math.round(Math.abs(lerNumero(v)) * 100)
+  const reais = Math.floor(centavos / 100).toLocaleString('pt-BR')
+  return centavos % 100 ? `${reais},${String(centavos % 100).padStart(2, '0')}` : reais
+}
+
+// CEP: "93010-000"
+export const formatarCep = (t) => {
+  const d = soDigitos(t).slice(0, 8)
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d
 }
 
 export function totais(doc) {

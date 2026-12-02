@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useState } from 'react'
 import { calcular, calcVazia, guardarCalc, lerCalc } from '../lib/calculo.js'
 import { dinheiro } from '../lib/formato.js'
+import CampoDinheiro from './CampoDinheiro.jsx'
 
 function Campo({ rotulo, valor, mudar, dica, sufixo = 'R$' }) {
   return (
@@ -9,7 +10,9 @@ function Campo({ rotulo, valor, mudar, dica, sufixo = 'R$' }) {
       <span>{rotulo}{dica && <small>{dica}</small>}</span>
       <span className="calc-entrada">
         {sufixo === 'R$' && <em>R$</em>}
-        <input value={valor} onChange={(e) => mudar(e.target.value)} inputMode="decimal" placeholder="0" />
+        {sufixo === 'R$'
+          ? <CampoDinheiro valor={valor} mudar={mudar} placeholder="0" />
+          : <input value={valor} onChange={(e) => mudar(e.target.value)} inputMode="decimal" placeholder="0" />}
         {sufixo !== 'R$' && <em>{sufixo}</em>}
       </span>
     </label>

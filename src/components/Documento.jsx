@@ -1,3 +1,4 @@
+import { textoAceito } from '../lib/pagamento.js'
 import { dinheiro, dataBR, somarDias, totais, lerNumero, porExtenso, formatarTelefone } from '../lib/formato.js'
 
 export const ESTILOS = {
@@ -21,6 +22,7 @@ export default function Documento({ doc, perfil, marca = true, pro = false }) {
   ].filter((g) => g.itens.length).map((g) => ({ ...g, soma: g.itens.reduce((s, i) => s + lerNumero(i.qtd) * lerNumero(i.valor), 0) }))
   const condicoes = [
     ['Pagamento', doc.pagamento],
+    ['Aceito', textoAceito(perfil)],
     !recibo && ['Prazo de execução', doc.prazo],
     ['Garantia', doc.garantia],
     !recibo && validade && ['Validade', `Até ${dataBR(validade)}`],

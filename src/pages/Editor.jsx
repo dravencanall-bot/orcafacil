@@ -13,6 +13,9 @@ import { aplicarPreco, calcular, lerCalc } from '../lib/calculo.js'
 import { usePro, economiaAnual } from '../lib/pro.js'
 import { PLANOS } from '../lib/supabase.js'
 import Icone from '../components/Icone.jsx'
+import CampoDinheiro from '../components/CampoDinheiro.jsx'
+import CampoCep from '../components/CampoCep.jsx'
+import { montarEndereco } from '../lib/cep.js'
 
 const itemVazio = (tipo = 'servico') => ({ desc: '', qtd: '1', valor: '', tipo })
 const ehMaterial = (i) => i.tipo === 'material'
@@ -48,6 +51,9 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
     return docNovo(tipo)
   })
   const [erro, setErro] = useState('')
+  // CEP do cliente: guarda a rua achada pra juntar com o número quando ele for digitado.
+  const [achado, setAchado] = useState(null)
+  const [numero, setNumero] = useState('')
   const [limite, setLimite] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const recibo = doc.tipo === 'recibo'
@@ -102,7 +108,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
     <div key={k} className="linha-item">
       <input className="item-desc" list="servicos" value={i.desc} onChange={(e) => setItem(k, 'desc', e.target.value)} placeholder={material ? 'Ex.: Tubo de cobre (metro)' : 'Ex.: Instalação de ar split'} aria-label="Descrição" />
       <input className="item-qtd" value={i.qtd} onChange={(e) => setItem(k, 'qtd', e.target.value)} inputMode="decimal" aria-label="Quantidade" placeholder="Qtd" />
-      <input className="item-valor" value={i.valor} onChange={(e) => setItem(k, 'valor', e.target.value)} inputMode="decimal" aria-label="Valor unitário" placeholder="Valor R$" />
+      <CampoDinheiro className="item-valor" valor={i.valor} mudar={(v) => setItem(k, 'valor', v)} aria-label="Valor unitário" placeholder="Valor R$" />
       <button type="button" className="botao-x" onClick={() => tirarItem(k)} aria-label="Remover item">×</button>
     </div>
   ))
@@ -150,7 +156,12 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
         <legend>Cliente</legend>
         <label>Nome do cliente*<input value={doc.cliente.nome} onChange={(e) => setCliente('nome', e.target.value)} placeholder="Ex.: Dona Maria" autoFocus={!id} /></label>
         <label>WhatsApp do cliente<input value={doc.cliente.telefone} onChange={(e) => setCliente('telefone', e.target.value)} placeholder="(11) 98888-7777" inputMode="tel" /></label>
+        <div className="cep-numero">
+          <CampoCep aoAchar={(e) => { setAchado(e); setCliente('endereco', montarEndereco(e, numero)) }} />
+          <label>Número<input value={numero} onChange={(e) => { setNumero(e.target.value); if (achado) setCliente('endereco', montarEndereco(achado, e.target.value)) }} placeholder="Ex.: 120" maxLength={20} /></label>
+        </div>
         <label>Endereço do serviço<input value={doc.cliente.endereco} onChange={(e) => setCliente('endereco', e.target.value)} placeholder="Rua, número, bairro" /></label>
+        {!achado && !doc.cliente.endereco && <small className="dica">Coloque o CEP e o app preenche a rua, o bairro e a cidade.</small>}
       </fieldset>
 
       {!recibo && (
@@ -198,7 +209,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
 
       <fieldset>
         <legend>Total</legend>
-        <label className="curto">Desconto (R$)<input value={doc.desconto} onChange={(e) => set('desconto', e.target.value)} inputMode="decimal" placeholder="0,00" /></label>
+        <label className="curto">Desconto (R$)<CampoDinheiro valor={doc.desconto} mudar={(v) => set('desconto', v)} placeholder="0" /></label>
         <div className="total-ao-vivo">Total: <strong>{dinheiro(total)}</strong></div>
         {contaLucro?.atual && (
           <button type="button" className={`lucro-privado link ${contaLucro.atual.sobra < 0 ? 'ruim' : ''}`} onClick={() => setCalc(true)}>
