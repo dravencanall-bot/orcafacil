@@ -7,6 +7,7 @@ import { avisar, tempoAtras } from '../lib/avisos.js'
 import { useAberturas } from '../lib/aberturas.js'
 import { soltarConfete } from '../components/Confete.jsx'
 import Cadeado from '../components/Cadeado.jsx'
+import CampoDinheiro from '../components/CampoDinheiro.jsx'
 
 const dias = (n) => (n <= 0 ? 'hoje' : n === 1 ? 'há 1 dia' : `há ${n} dias`)
 const vezes = (n) => (n === 1 ? '1 vez' : `${n} vezes`)
@@ -108,7 +109,7 @@ function Linha({ item, perfil, modo, pro, aoMudar, visto }) {
       )}
       {parte !== null && (
         <div className="parte-campo">
-          <input autoFocus inputMode="decimal" placeholder="Quanto pagou? Ex.: 150" value={parte} onChange={(e) => setParte(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && registrarParte()} />
+          <CampoDinheiro autoFocus placeholder="Quanto pagou? Ex.: 150" valor={parte} mudar={setParte} onKeyDown={(e) => e.key === 'Enter' && registrarParte()} />
           <button className="botao principal" onClick={registrarParte}>Anotar</button>
           <button className="botao" onClick={() => setParte(null)}>Cancelar</button>
         </div>

@@ -10,6 +10,8 @@ import { EXEMPLO } from '../lib/modelos.js'
 import Documento, { ESTILOS } from '../components/Documento.jsx'
 import Cadeado from '../components/Cadeado.jsx'
 import Icone from '../components/Icone.jsx'
+import CampoCep from '../components/CampoCep.jsx'
+import { FORMAS, linkSeguro, aceitaCartao } from '../lib/pagamento.js'
 
 const EXEMPLO_DOC = { ...EXEMPLO.doc, data: hojeISO(), itens: EXEMPLO.doc.itens.slice(0, 2), obs: '', garantia: '', prazo: '', pagamento: '' }
 
@@ -54,6 +56,7 @@ export default function Perfil({ voltar }) {
     if (!p.telefone.trim()) return setErro('Coloque seu WhatsApp: é por ele que o cliente aprova o orçamento.')
     if (p.pixChave.trim() && tipoChave === null) return setErro('A chave Pix não parece válida. Confira ou deixe em branco.')
     if (tipoChave === 'ambiguo' && !p.pixEscolha) return setErro('Diga se a chave Pix é seu CPF ou seu celular.')
+    if (p.linkPagamento && !linkSeguro(p.linkPagamento)) return setErro('O link de pagamento com cartão não parece válido. Confira ou apague.')
     setSalvando(true)
     try {
       await salvarPerfil(p)
@@ -88,7 +91,10 @@ export default function Perfil({ voltar }) {
         <label>Nome ou nome do negócio*<input value={p.nome} onChange={(e) => set('nome', e.target.value)} placeholder="Ex.: João Elétrica" /></label>
         <label>Profissão<input value={p.profissao} onChange={(e) => set('profissao', e.target.value)} placeholder="Ex.: Eletricista residencial" /></label>
         <label>Seu WhatsApp*<input value={p.telefone} onChange={(e) => set('telefone', e.target.value)} placeholder="(11) 98888-7777" inputMode="tel" /></label>
-        <label>Cidade<input value={p.cidade} onChange={(e) => set('cidade', e.target.value)} placeholder="Ex.: Campinas - SP" /></label>
+        <div className="cep-numero">
+          <CampoCep rotulo="CEP (preenche a cidade)" aoAchar={(e) => e.cidade && set('cidade', `${e.cidade} - ${e.uf}`)} />
+          <label>Cidade<input value={p.cidade} onChange={(e) => set('cidade', e.target.value)} placeholder="Ex.: Campinas - SP" /></label>
+        </div>
         <label>CPF ou CNPJ (opcional)<input value={p.documento} onChange={(e) => set('documento', e.target.value)} inputMode="numeric" /></label>
       </fieldset>
 
@@ -144,6 +150,31 @@ export default function Perfil({ voltar }) {
         )}
         <label>Nome do titular da conta<input value={p.pixNome} onChange={(e) => set('pixNome', e.target.value)} placeholder="Como aparece no banco" /></label>
         <p className="dica">O dinheiro cai direto na sua conta. O OrçaFechou não toca no seu dinheiro.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Formas de pagamento que você aceita</legend>
+        <p className="dica">Aparece no orçamento e no recibo: “Aceito: Pix, cartão…”. Marque o que você aceita.</p>
+        <div className="formas-pagamento">
+          {FORMAS.map((f) => {
+            const marcado = (p.formas || []).includes(f.id)
+            return (
+              <button type="button" key={f.id} className={`chip ${marcado ? 'ativo' : ''}`} aria-pressed={marcado}
+                onClick={() => set('formas', marcado ? (p.formas || []).filter((x) => x !== f.id) : [...(p.formas || []), f.id])}>
+                {marcado ? '✓ ' : ''}{f.nome}
+              </button>
+            )
+          })}
+        </div>
+        {aceitaCartao(p) && (
+          <>
+            <label>Link de pagamento com cartão (opcional)
+              <input value={p.linkPagamento || ''} onChange={(e) => set('linkPagamento', e.target.value.trim())} placeholder="Ex.: link.mercadopago.com.br/seunegocio" inputMode="url" autoCapitalize="off" autoCorrect="off" />
+            </label>
+            {p.linkPagamento && !linkSeguro(p.linkPagamento) && <p className="erro">Esse link não parece válido. Copie o link inteiro do app da sua maquininha.</p>}
+            <p className="dica">Pegue esse link no app do Mercado Pago, InfinitePay, PagBank, Ton etc. O cliente vê o botão “Pagar com cartão” e paga por lá. A taxa é a da sua maquininha: o OrçaFechou não cobra nada e não toca no dinheiro.</p>
+          </>
+        )}
       </fieldset>
 
       <fieldset>

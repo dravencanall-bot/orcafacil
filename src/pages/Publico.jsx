@@ -10,6 +10,20 @@ import { registrarAbertura } from '../lib/aberturas.js'
 import { nuvemAtiva } from '../lib/supabase.js'
 import { saldo } from '../lib/cobranca.js'
 import { aprovarNoServidor, aprovacaoPublica } from '../lib/aprovacoes.js'
+import { aceitaCartao, linkSeguro } from '../lib/pagamento.js'
+
+// Botão que abre o link de pagamento com cartão do próprio profissional (Mercado Pago, InfinitePay...).
+function PagarCartao({ perfil, valor }) {
+  const u = aceitaCartao(perfil) && linkSeguro(perfil.linkPagamento)
+  if (!u) return null
+  return (
+    <section className="cartao pagar-cartao nao-imprimir">
+      <h3>Prefere cartão?</h3>
+      <a className="botao principal grande" href={u.href} target="_blank" rel="noopener noreferrer">💳 Pagar com cartão</a>
+      <p className="dica">Você vai para a página de pagamento de {perfil.nome || 'o profissional'} ({u.hostname.replace(/^www\./, '')}). Confira se o valor é {dinheiro(valor)} antes de pagar.</p>
+    </section>
+  )
+}
 
 // Botão "Aprovar orçamento" do cliente.
 // Com link curto (conta no servidor): grava a aprovação e o profissional recebe o aviso no app.
@@ -129,6 +143,7 @@ export default function Publico({ codigo, id, exemplo }) {
         {recibo && <div className="acoes nao-imprimir"><button className="botao" onClick={() => window.print()}>Baixar PDF</button></div>}
         {!recibo && recebido > 0 && <p className="faixa-saldo nao-imprimir">Já pago: {dinheiro(recebido)} · <strong>Falta pagar: {dinheiro(falta)}</strong></p>}
         {!recibo && falta > 0 && <PixBox perfil={perfil} valor={falta} identificador={`ORC${doc.numero}`} />}
+        {!recibo && falta > 0 && <PagarCartao perfil={perfil} valor={falta} />}
         {pro && vitrine && (
           <a className="cartao-vitrine nao-imprimir" href={`/${vitrine}`} target="_blank" rel="noreferrer" style={{ '--cor': perfil.cor || '#0f766e' }}>
             <span className="cartao-vitrine-icone"><Icone nome="loja" tamanho={24} /></span>

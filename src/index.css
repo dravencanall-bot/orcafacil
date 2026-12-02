@@ -742,3 +742,15 @@ main > * { animation: tela-entra .28s ease-out both; }
 .voltar-legal { padding-left: 0; }
 .legal-rodape { margin-top: 28px; text-align: center; }
 .garantia a { color: var(--verde); font-weight: 600; }
+
+/* CEP + número lado a lado */
+.cep-numero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.campo-cep small { display: block; margin-top: 4px; font-size: .82rem; }
+.aviso-ok { color: var(--verde); font-weight: 600; }
+
+/* Formas de pagamento */
+.formas-pagamento { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.formas-pagamento .chip.ativo { background: #ccfbf1; border-color: #0f766e; color: #0f766e; font-weight: 700; }
+.pagar-cartao { margin-top: 16px; display: grid; gap: 8px; text-align: center; }
+.pagar-cartao h3 { margin: 0; }
+.pagar-cartao .dica { margin: 0; }

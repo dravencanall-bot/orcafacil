@@ -5,6 +5,7 @@ import { usePro } from '../lib/pro.js'
 import { avisar } from '../lib/avisos.js'
 import Cadeado from '../components/Cadeado.jsx'
 import Icone from '../components/Icone.jsx'
+import CampoDinheiro from '../components/CampoDinheiro.jsx'
 
 // Catálogo: serviços e materiais com preço, para montar orçamento em poucos toques.
 export default function Catalogo() {
@@ -64,7 +65,7 @@ export default function Catalogo() {
             ))}
           </div>
           <label>Descrição<input value={editando.desc} onChange={(e) => setEditando({ ...editando, desc: e.target.value })} placeholder="Ex.: Instalação de chuveiro" autoFocus /></label>
-          <label>Preço (R$)<input value={editando.valor} onChange={(e) => setEditando({ ...editando, valor: e.target.value })} inputMode="decimal" placeholder="Ex.: 120" /></label>
+          <label>Preço (R$)<CampoDinheiro valor={editando.valor} mudar={(v) => setEditando({ ...editando, valor: v })} placeholder="Ex.: 120" /></label>
           <div className="acoes-linha">
             <button type="button" className="botao" onClick={() => setEditando(null)}>Cancelar</button>
             <button className="botao principal">Salvar</button>
