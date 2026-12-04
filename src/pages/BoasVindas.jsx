@@ -1,11 +1,28 @@
 import BotaoInstalar from '../components/BotaoInstalar.jsx'
+import { useEffect, useState } from 'react'
 import { nuvemAtiva } from '../lib/supabase.js'
+import { codigoGuardado, quemConvidou, DIAS_QUEM_CHEGA } from '../lib/indicacao.js'
+
+// Faixa "João te convidou: ganhe 7 dias de Pro" para quem chegou por um link de indicação.
+export function FaixaConvite() {
+  const [codigo] = useState(codigoGuardado)
+  const [nome, setNome] = useState('')
+  useEffect(() => { if (codigo) quemConvidou(codigo).then((d) => setNome(d?.nome || '')) }, [codigo])
+  if (!codigo) return null
+  return (
+    <div className="faixa-convite surgir">
+      <span aria-hidden="true">🎁</span>
+      <div><strong>{nome ? `${nome} te convidou!` : 'Você foi convidado!'}</strong> Crie sua conta e ganhe {DIAS_QUEM_CHEGA} dias de Pro grátis para testar tudo.</div>
+    </div>
+  )
+}
 
 // Página de apresentação (quem ainda não tem conta ou ainda não preencheu os dados).
 export default function BoasVindas({ logado }) {
   const destino = nuvemAtiva && !logado ? '#/entrar/criar' : '#/perfil/x/novo'
     return (
       <section className="boas-vindas">
+        {nuvemAtiva && !logado && <FaixaConvite />}
         <span className="selo">Grátis para começar · Sem anúncios</span>
         <h1>Orçamento profissional<br />em 1 minuto</h1>
         <p className="lead">Monte o orçamento no celular, mande pelo WhatsApp e receba por Pix. Para instalador de ar-condicionado, eletricista, pintor, encanador e todo autônomo.</p>

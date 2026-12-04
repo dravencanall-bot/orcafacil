@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase.js'
 import { registroAceite } from '../lib/legal.js'
+import { FaixaConvite } from './BoasVindas.jsx'
 
 const MENSAGENS = {
   'Invalid login credentials': 'E-mail ou senha errados.',
@@ -49,6 +50,7 @@ export default function Entrar({ modo: modoInicial }) {
   return (
     <form onSubmit={enviar} className="formulario entrar">
       <h1>{modo === 'criar' ? 'Criar conta grátis' : modo === 'entrar' ? 'Entrar' : 'Esqueci a senha'}</h1>
+      {modo === 'criar' && <FaixaConvite />}
       {modo === 'criar' && <p className="dica">Seus orçamentos ficam guardados na conta: trocou de celular, é só entrar de novo.</p>}
       <fieldset>
         <label>E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} autoComplete="email" inputMode="email" autoFocus /></label>

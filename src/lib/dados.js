@@ -179,7 +179,7 @@ export async function buscarPublico(id) {
   if (!nuvemAtiva) return null
   const { data, error } = await supabase.rpc('doc_publico', { doc_id: id })
   if (error || !data) return null
-  return { doc: { ...data.doc, status: undefined }, perfil: { ...perfilVazio, ...data.perfil }, pro: data.pro, vitrine: data.vitrine || null }
+  return { doc: { ...data.doc, status: undefined }, perfil: { ...perfilVazio, ...data.perfil }, pro: data.pro, vitrine: data.vitrine || null, indicacao: data.indicacao || null }
 }
 
 export function linkPublico(doc, perfil) {

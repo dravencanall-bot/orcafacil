@@ -15,6 +15,7 @@ import AvisoPlano from '../components/AvisoPlano.jsx'
 import CartaoVitrine from '../components/CartaoVitrine.jsx'
 import Icone from '../components/Icone.jsx'
 import { soltarConfete } from '../components/Confete.jsx'
+import { nuvemAtiva } from '../lib/supabase.js'
 
 export const STATUS = {
   rascunho: 'Rascunho', enviado: 'Enviado', aprovado: 'Aprovado', pago: 'Pago', recusado: 'Recusado',
@@ -121,6 +122,13 @@ export default function Inicio() {
 
       <PrimeirosPassos perfil={perfil} docs={docs} />
       <CartaoVitrine />
+      {nuvemAtiva && docs.length > 0 && (
+        <a href="#/indicar" className="cartao-indicar surgir">
+          <span aria-hidden="true">🎁</span>
+          <span><strong>Indique e ganhe 1 mês de Pro</strong><small>Cada colega que assinar te dá 30 dias grátis</small></span>
+          <Icone nome="avancar" />
+        </a>
+      )}
 
       <div className="acoes-topo">
         <a className="botao principal grande brilho" href="#/novo"><Icone nome="mais" /> Novo orçamento</a>

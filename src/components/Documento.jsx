@@ -6,9 +6,10 @@ export { ESTILOS }
 
 // O "papel" do orçamento/recibo: é o que o cliente vê e o que vira PDF.
 // pro: mostra logo, estilo e rodapé personalizados. marca: "Feito com OrçaFechou" no fim.
+// convite: link (com o código de indicação de quem fez) que deixa o "Feito com OrçaFechou" clicável.
 // O estilo e a cor podem ser escolhidos em cada orçamento (doc.estilo, doc.cor); senão vale o do perfil.
 // espiar: mostra um estilo do Pro só como prévia (quem ainda não é Pro, na hora de escolher).
-export default function Documento({ doc, perfil, marca = true, pro = false, espiar }) {
+export default function Documento({ doc, perfil, marca = true, pro = false, espiar, convite }) {
   const { subtotal, desconto, total } = totais(doc)
   const recibo = doc.tipo === 'recibo'
   const cor = doc.cor || perfil.cor || '#0f766e'
@@ -118,7 +119,9 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
       )}
 
       {pro && perfil.rodape && <p className="papel-rodape-proprio">{perfil.rodape}</p>}
-      {marca && <footer className="papel-rodape">Feito com OrçaFechou</footer>}
+      {marca && (convite
+        ? <footer className="papel-rodape convite"><a href={convite} target="_blank" rel="noopener">Feito com <strong>OrçaFechou</strong> · Faça o seu grátis em {new URL(convite).host}</a></footer>
+        : <footer className="papel-rodape">Feito com OrçaFechou</footer>)}
     </article>
   )
 }
