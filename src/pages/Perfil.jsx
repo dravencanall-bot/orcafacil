@@ -7,7 +7,8 @@ import { detectarTipo } from '../lib/pix.js'
 import { usePro } from '../lib/pro.js'
 import { hojeISO } from '../lib/formato.js'
 import { EXEMPLO } from '../lib/modelos.js'
-import Documento, { ESTILOS } from '../components/Documento.jsx'
+import Documento from '../components/Documento.jsx'
+import { LISTA_ESTILOS, CORES } from '../lib/estilos.js'
 import Cadeado from '../components/Cadeado.jsx'
 import Icone from '../components/Icone.jsx'
 import CampoCep from '../components/CampoCep.jsx'
@@ -31,7 +32,6 @@ function reduzirImagem(arquivo, tamanho = 240) {
   })
 }
 
-const CORES = ['#0f766e', '#1d4ed8', '#b91c1c', '#c2410c', '#7c3aed', '#111827']
 
 export default function Perfil({ voltar }) {
   const [p, setP] = useState(lerPerfil())
@@ -115,11 +115,11 @@ export default function Perfil({ voltar }) {
               <input type="file" accept="image/*" onChange={async (e) => e.target.files[0] && set('logo', await reduzirImagem(e.target.files[0]))} />
             </label>
             {p.logo && <div className="logo-previa"><img src={p.logo} alt="Sua logo" /><button type="button" className="botao" onClick={() => set('logo', '')}>Tirar logo</button></div>}
-            <span className="rotulo-campo">Estilo da folha</span>
-            <div className="estilos">
-              {Object.entries(ESTILOS).map(([k, v]) => (
-                <button type="button" key={k} className={`estilo-opcao mini-${k} ${(p.estilo || 'classico') === k ? 'ativo' : ''}`} style={{ '--cor': p.cor }} onClick={() => set('estilo', k)}>
-                  <span className="mini-folha"><i /><i /><i /></span>{v}
+            <span className="rotulo-campo">Modelo padrão da folha (dá pra trocar em cada orçamento)</span>
+            <div className="estilos estilos-grade">
+              {LISTA_ESTILOS.map((e) => (
+                <button type="button" key={e.id} className={`estilo-opcao mini-${e.id} ${(p.estilo || 'classico') === e.id ? 'ativo' : ''}`} style={{ '--cor': p.cor }} onClick={() => set('estilo', e.id)}>
+                  <span className="mini-folha"><i /><i /><i /><i /></span><span className="estilo-nome">{e.nome}</span>
                 </button>
               ))}
             </div>
@@ -127,7 +127,7 @@ export default function Perfil({ voltar }) {
             <p className="dica">✓ Sem a marca “Feito com OrçaFechou”.</p>
           </>
         ) : (
-          <Cadeado recurso="marca" texto="Coloque sua logo, qualquer cor, escolha entre 3 estilos de folha, uma frase sua no fim e tire a marca OrçaFechou." />
+          <Cadeado recurso="marca" texto="Coloque sua logo, qualquer cor, 3 modelos de folha a mais, uma frase sua no fim e tire a marca OrçaFechou." />
         )}
         <span className="rotulo-campo">Como fica</span>
         <div className="previa-documento"><Documento doc={EXEMPLO_DOC} perfil={p} pro={pro} marca={!pro} /></div>

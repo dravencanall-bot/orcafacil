@@ -108,3 +108,38 @@ export function contarNaVitrine(endereco, oQue) {
   if (!nuvemAtiva || !endereco) return
   supabase.rpc('vitrine_contar', { p_endereco: endereco, o_que: oQue }).then(() => {}, () => {})
 }
+
+// ---------- textos prontos ("Escrever pra mim") ----------
+// Sem IA: frases simples montadas com a profissão e a cidade da pessoa. Cada toque traz outra.
+const minus = (t = '') => t.charAt(0).toLowerCase() + t.slice(1)
+export function sugestaoTitulo(perfil, n = 0) {
+  const prof = perfil.profissao?.trim()
+  const cidade = perfil.cidade?.split(' - ')[0]?.trim()
+  const lista = [
+    prof ? `Serviço de ${minus(prof)} caprichado, no prazo e com garantia.` : 'Serviço caprichado, no prazo e com garantia.',
+    cidade ? `Atendo ${cidade} e região com pontualidade e capricho.` : 'Pontualidade, capricho e preço justo.',
+    'Orçamento rápido pelo WhatsApp. Trabalho limpo e bem feito.',
+    prof ? `Precisa de ${minus(prof)}? Chame que eu resolvo.` : 'Precisa de um profissional de confiança? Chame que eu resolvo.',
+  ]
+  return lista[n % lista.length]
+}
+export function sugestaoSobre(perfil, anos, n = 0) {
+  const nome = perfil.nome?.trim() || 'Eu'
+  const prof = perfil.profissao?.trim() ? minus(perfil.profissao.trim()) : 'serviços'
+  const cidade = perfil.cidade?.split(' - ')[0]?.trim()
+  const tempo = anos ? `Há ${anos} anos` : 'Há anos'
+  const lista = [
+    `${tempo} trabalho com ${prof}${cidade ? ` em ${cidade} e região` : ''}. Cuido de cada serviço como se fosse na minha casa: chego no horário combinado, deixo tudo limpo e explico o que foi feito. Mande uma mensagem e receba seu orçamento sem compromisso.`,
+    `Sou ${nome}, ${prof}${cidade ? ` em ${cidade}` : ''}. Trabalho com material de qualidade, preço justo e garantia no serviço. Meu orçamento é por escrito, com tudo explicado, pra você não ter surpresa.`,
+    `Atendimento direto comigo, sem intermediário. ${tempo} resolvendo problemas de ${prof}${cidade ? ` em ${cidade}` : ''}, com capricho e respeito pela sua casa. Peça seu orçamento pelo WhatsApp.`,
+  ]
+  return lista[n % lista.length]
+}
+export function vitrineInicial(perfil) {
+  return {
+    titulo: sugestaoTitulo(perfil),
+    sobre: sugestaoSobre(perfil, ''),
+    atende: perfil.cidade?.split(' - ')[0]?.trim() ? `${perfil.cidade.split(' - ')[0].trim()} e região` : '',
+    diferenciais: ['Orçamento sem compromisso', 'Garantia no serviço', ...(perfil.pixChave ? ['Aceita Pix'] : [])],
+  }
+}

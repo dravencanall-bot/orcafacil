@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ErroLimite, listarDocs, pegarDoc, salvarDoc, novoId, proximoNumero, servicosUsados, ultimoValor } from '../lib/dados.js'
+import { ErroLimite, listarDocs, pegarDoc, salvarDoc, novoId, proximoNumero, servicosUsados, ultimoValor, lerPerfil } from '../lib/dados.js'
 import { dinheiro, hojeISO, totais, lerNumero } from '../lib/formato.js'
 import { ir } from '../lib/navegar.js'
 import { atualizarConta } from '../lib/conta.js'
@@ -14,11 +14,18 @@ import { usePro, economiaAnual } from '../lib/pro.js'
 import { PLANOS } from '../lib/supabase.js'
 import Icone from '../components/Icone.jsx'
 import CampoDinheiro from '../components/CampoDinheiro.jsx'
+import CampoQtd from '../components/CampoQtd.jsx'
 import CampoCep from '../components/CampoCep.jsx'
+import Documento from '../components/Documento.jsx'
+import Cadeado from '../components/Cadeado.jsx'
 import { montarEndereco } from '../lib/cep.js'
+import { LISTA_ESTILOS, CORES, estiloFinal } from '../lib/estilos.js'
+import { enviarNota, apagarNota } from '../lib/nota.js'
+import { avisar } from '../lib/avisos.js'
 
 const itemVazio = (tipo = 'servico') => ({ desc: '', qtd: '1', valor: '', tipo })
 const ehMaterial = (i) => i.tipo === 'material'
+const preenchido = (i) => i.desc.trim() || String(i.valor).trim()
 
 // Garantia, prazo e condições do último orçamento viram o padrão do próximo.
 function ultimoOrcamento() {
@@ -33,8 +40,38 @@ function docNovo(tipo) {
     itens: [itemVazio()], desconto: '',
     pagamento: tipo === 'recibo' ? 'Pix' : ultimo?.pagamento || '50% no início e 50% na entrega, via Pix',
     garantia: ultimo?.garantia || '', prazo: '', obs: '', status: 'rascunho',
+    // O visual escolhido no último orçamento vira o padrão do próximo.
+    ...(ultimo?.estilo ? { estilo: ultimo.estilo } : {}), ...(ultimo?.cor ? { cor: ultimo.cor } : {}),
   }
 }
+
+// Respostas prontas: um toque e o campo está preenchido.
+const RAPIDO = {
+  pagamento: ['50% no início e 50% na entrega, via Pix', 'À vista no Pix', 'Na entrega do serviço', 'Parcelado no cartão'],
+  prazo: ['1 dia', '2 dias', '1 semana', 'A combinar'],
+  garantia: ['30 dias', '90 dias', '6 meses', '1 ano'],
+  validade: ['7', '15', '30'],
+}
+
+function Rapidos({ opcoes, valor, escolher, sufixo = '' }) {
+  return (
+    <div className="rapidos">
+      {opcoes.map((o) => (
+        <button type="button" key={o} className={`chip ${String(valor) === o ? 'ativo' : ''}`} onClick={() => escolher(o)}>{o}{sufixo}</button>
+      ))}
+    </div>
+  )
+}
+
+const PASSOS = [
+  { id: 'cliente', curto: 'Cliente', titulo: 'Pra quem é?' },
+  { id: 'itens', curto: 'Serviços', titulo: 'O que você vai fazer?' },
+  { id: 'condicoes', curto: 'Condições', titulo: 'Prazo, garantia e pagamento' },
+  { id: 'visual', curto: 'Visual', titulo: 'Escolha como fica' },
+]
+
+const lerModo = () => { try { return localStorage.getItem('of_editor_modo') || 'passos' } catch { return 'passos' } }
+const gravarModo = (m) => { try { localStorage.setItem('of_editor_modo', m) } catch { /* */ } }
 
 export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe }) {
   const [sugestoes] = useState(servicosUsados)
@@ -42,14 +79,16 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
     if (id) return pegarDoc(id) || docNovo(tipo)
     if (copiaDe) {
       const o = pegarDoc(copiaDe)
-      if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '' }
+      if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '', estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor }
     }
     if (deOrcamento) {
       const o = pegarDoc(deOrcamento)
-      if (o) return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, garantia: o.garantia || '', origem: o.id }
+      if (o) return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, garantia: o.garantia || '', origem: o.id, estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor }
     }
     return docNovo(tipo)
   })
+  const perfil = lerPerfil()
+  const pro = usePro()
   const [erro, setErro] = useState('')
   // CEP do cliente: guarda a rua achada pra juntar com o número quando ele for digitado.
   const [achado, setAchado] = useState(null)
@@ -57,6 +96,14 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
   const [limite, setLimite] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const recibo = doc.tipo === 'recibo'
+  const nomeTipo = recibo ? 'recibo' : 'orçamento'
+
+  // Passo a passo (novo documento) ou tudo numa tela (editar, ou se a pessoa preferir).
+  const podePassos = !id && !deOrcamento
+  const [modo, setModo] = useState(() => (podePassos ? lerModo() : 'tudo'))
+  const passos = podePassos && modo === 'passos'
+  const [passo, setPasso] = useState(0)
+  const trocarModo = (m) => { setModo(m); gravarModo(m); setErro('') }
 
   const set = (campo, valor) => setDoc((d) => ({ ...d, [campo]: valor }))
   const setCliente = (campo, valor) => setDoc((d) => ({ ...d, cliente: { ...d.cliente, [campo]: valor } }))
@@ -77,25 +124,23 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
     const k = d.itens.findIndex((i) => i.desc === c.desc)
     if (k >= 0) return { ...d, itens: d.itens.map((i, j) => (j === k ? { ...i, qtd: String((lerNumero(i.qtd) || 0) + 1) } : i)) }
     const novo = { desc: c.desc, qtd: '1', valor: c.valor || '', tipo: c.tipo || 'servico' }
-    const v = d.itens.findIndex((i) => !i.desc.trim() && !String(i.valor).trim())
+    const v = d.itens.findIndex((i) => !preenchido(i))
     return { ...d, itens: v >= 0 ? d.itens.map((i, j) => (j === v ? novo : i)) : [...d.itens, novo] }
   })
   // Da voz: os itens falados ocupam as linhas vazias e o resto vai pro fim.
   const [voz, setVoz] = useState(false)
-  const daVoz = (novos) => setDoc((d) => {
-    const cheios = d.itens.filter((i) => i.desc.trim() || String(i.valor).trim())
-    return { ...d, itens: [...cheios, ...novos] }
-  })
+  const daVoz = (novos) => setDoc((d) => ({ ...d, itens: [...d.itens.filter(preenchido), ...novos] }))
   // Da foto (IA): mesma ideia da voz, e o prazo sugerido entra se o campo estiver vazio.
   const [foto, setFoto] = useState(false)
-  const pro = usePro()
-  const daFoto = (novos, prazo) => setDoc((d) => {
-    const cheios = d.itens.filter((i) => i.desc.trim() || String(i.valor).trim())
-    return { ...d, itens: [...cheios, ...novos], prazo: d.prazo || (d.tipo === 'recibo' ? '' : prazo || '') }
-  })
+  const daFoto = (novos, prazo) => setDoc((d) => ({ ...d, itens: [...d.itens.filter(preenchido), ...novos], prazo: d.prazo || (d.tipo === 'recibo' ? '' : prazo || '') }))
   const addItem = (tipo) => setDoc((d) => ({ ...d, itens: [...d.itens, itemVazio(tipo)] }))
-  const tirarItem = (k) => setDoc((d) => ({ ...d, itens: d.itens.length > 1 ? d.itens.filter((_, j) => j !== k) : [itemVazio()] }))
-  const vazio = doc.itens.every((i) => !i.desc.trim() && !String(i.valor).trim())
+  const tirarItem = (k) => {
+    const i = doc.itens[k]
+    if (i?.nota?.caminho) apagarNota(i.nota.caminho)
+    setDoc((d) => ({ ...d, itens: d.itens.length > 1 ? d.itens.filter((_, j) => j !== k) : [itemVazio()] }))
+  }
+  const vazio = !doc.itens.some(preenchido)
+  const [verModelos, setVerModelos] = useState(false)
   const usarModelo = (mod) => {
     if (!vazio && !confirm(`Trocar os itens atuais pelo modelo "${mod.nome}"?`)) return
     setDoc((d) => ({
@@ -103,16 +148,60 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
       itens: mod.itens.map((i) => ({ ...i, valor: ultimoValor(i.desc) || '' })),
       garantia: mod.garantia || d.garantia, prazo: mod.prazo || d.prazo, obs: mod.obs || d.obs,
     }))
+    setVerModelos(false)
+    avisar(`Modelo "${mod.nome}" colocado. Agora é só pôr os valores.`)
   }
-  const linhas = (material) => doc.itens.map((i, k) => [i, k]).filter(([i]) => ehMaterial(i) === material).map(([i, k]) => (
-    <div key={k} className="linha-item">
-      <input className="item-desc" list="servicos" value={i.desc} onChange={(e) => setItem(k, 'desc', e.target.value)} placeholder={material ? 'Ex.: Tubo de cobre (metro)' : 'Ex.: Instalação de ar split'} aria-label="Descrição" />
-      <input className="item-qtd" value={i.qtd} onChange={(e) => setItem(k, 'qtd', e.target.value)} inputMode="decimal" aria-label="Quantidade" placeholder="Qtd" />
-      <CampoDinheiro className="item-valor" valor={i.valor} mudar={(v) => setItem(k, 'valor', v)} aria-label="Valor unitário" placeholder="Valor R$" />
-      <button type="button" className="botao-x" onClick={() => tirarItem(k)} aria-label="Remover item">×</button>
+
+  // Nota fiscal do material: foto do papel ou print do PDF.
+  const [enviandoNota, setEnviandoNota] = useState(null)
+  const anexarNota = async (k, arquivo) => {
+    if (!arquivo) return
+    setEnviandoNota(k)
+    try {
+      const nota = await enviarNota(arquivo)
+      const antiga = doc.itens[k]?.nota?.caminho
+      setItem(k, 'nota', nota)
+      if (antiga) apagarNota(antiga)
+      avisar('Nota fiscal anexada 📎')
+    } catch (e) { avisar(e.message, { tipo: 'erro', tempo: 5000 }) }
+    setEnviandoNota(null)
+  }
+
+  const cartaoItem = (i, k, material) => (
+    <div key={k} className={`item-cartao ${material ? 'material' : ''}`}>
+      <div className="item-cartao-topo">
+        <input className="item-desc" list="servicos" value={i.desc} onChange={(e) => setItem(k, 'desc', e.target.value)}
+          placeholder={material ? 'Escreva o material' : 'Escreva o serviço'} aria-label={material ? 'Nome do material' : 'Nome do serviço'} />
+        <button type="button" className="botao-x" onClick={() => tirarItem(k)} aria-label="Tirar este item">×</button>
+      </div>
+      <div className="item-cartao-numeros">
+        <label>Quantidade<CampoQtd valor={i.qtd} mudar={(v) => setItem(k, 'qtd', v)} aria-label="Quantidade" placeholder="1" /></label>
+        <label>Valor de cada (R$)<CampoDinheiro className="item-valor" valor={i.valor} mudar={(v) => setItem(k, 'valor', v)} aria-label="Valor de cada um" placeholder="0" /></label>
+      </div>
+      {lerNumero(i.qtd) > 1 && lerNumero(i.valor) > 0 && (
+        <div className="item-cartao-soma">{lerNumero(i.qtd).toLocaleString('pt-BR')} × {dinheiro(lerNumero(i.valor))} = <strong>{dinheiro(lerNumero(i.qtd) * lerNumero(i.valor))}</strong></div>
+      )}
+      {material && (
+        <div className="item-fornecedor">
+          <input value={i.fornecedor || ''} onChange={(e) => setItem(k, 'fornecedor', e.target.value)} placeholder="Fornecedor (opcional). Ex.: Casa do Construtor, Canoas" maxLength={80} aria-label="Fornecedor" />
+          {i.nota?.url ? (
+            <div className="nota-anexada">
+              <a href={i.nota.url} target="_blank" rel="noreferrer"><Icone nome="recibo" tamanho={16} /> Nota fiscal anexada</a>
+              <button type="button" className="botao-link-simples" onClick={() => { apagarNota(i.nota.caminho); setItem(k, 'nota', null) }}>Tirar</button>
+            </div>
+          ) : (
+            <label className="botao botao-nota">
+              {enviandoNota === k ? 'Enviando...' : <><Icone nome="camera" tamanho={18} /> Anexar nota fiscal</>}
+              <input type="file" accept="image/*" hidden disabled={enviandoNota !== null} onChange={(e) => { anexarNota(k, e.target.files[0]); e.target.value = '' }} />
+            </label>
+          )}
+        </div>
+      )}
     </div>
-  ))
+  )
+  const itens = (material) => doc.itens.map((i, k) => [i, k]).filter(([i]) => ehMaterial(i) === material).map(([i, k]) => cartaoItem(i, k, material))
   const temMaterial = doc.itens.some(ehMaterial)
+  const temFornecedor = doc.itens.some((i) => ehMaterial(i) && (i.fornecedor || i.nota?.url))
 
   const { total } = totais(doc)
   // Calculadora de preço: só fica no aparelho, nunca vai pro cliente.
@@ -122,14 +211,42 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
   const materiaisDoc = doc.itens.filter(ehMaterial).reduce((s, i) => s + lerNumero(i.qtd) * lerNumero(i.valor), 0)
   const usarPreco = (preco) => setDoc((d) => aplicarPreco(d, preco))
 
+  // Visual: estilo e cor deste documento. Estilo do Pro, para quem não é Pro, fica só na prévia.
+  const [espiar, setEspiar] = useState(null)
+  const estiloAtual = estiloFinal(doc.estilo || perfil.estilo, pro)
+  const corAtual = doc.cor || perfil.cor || CORES[0]
+  const escolherEstilo = (e) => {
+    if (e.pro && !pro) { setEspiar(e.id); return }
+    setEspiar(null); set('estilo', e.id)
+  }
+
+  const problema = (n) => {
+    if (n === 0 && !doc.cliente.nome.trim()) return 'Coloque o nome do cliente.'
+    if (n === 1 && !doc.itens.some((i) => i.desc.trim() && lerNumero(i.valor) > 0)) return 'Coloque pelo menos um serviço com valor.'
+    return ''
+  }
+  const irPara = (n) => {
+    for (let k = 0; k < n; k++) {
+      const p = problema(k)
+      if (p) { setPasso(k); setErro(p); return }
+    }
+    setErro(''); setPasso(n)
+    window.scrollTo(0, 0)
+  }
+
   const salvar = async (e) => {
     e.preventDefault()
+    if (passos && passo < PASSOS.length - 1) { irPara(passo + 1); return }
     setErro('')
-    if (!doc.cliente.nome.trim()) return setErro('Coloque o nome do cliente.')
-    if (!doc.itens.some((i) => i.desc.trim() && lerNumero(i.valor) > 0)) return setErro('Adicione pelo menos um serviço com valor.')
+    for (let k = 0; k < 2; k++) {
+      const p = problema(k)
+      if (p) { if (passos) setPasso(k); return setErro(p) }
+    }
     setSalvando(true)
     try {
-      await salvarDoc(doc)
+      const final = { ...doc, itens: doc.itens.filter(preenchido) }
+      if (!final.itens.length) final.itens = [itemVazio()]
+      await salvarDoc(final)
       atualizarConta()
       ir(`/ver/${doc.id}`)
     } catch (err) {
@@ -139,98 +256,212 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
     }
   }
 
-  return (
-    <form onSubmit={salvar} className="formulario">
-      <h1>{id ? 'Editar' : 'Novo'} {recibo ? 'recibo' : 'orçamento'}</h1>
+  // ---------- partes da tela ----------
+  const parteCliente = (
+    <fieldset key="cliente">
+      {!passos && <legend>Cliente</legend>}
+      <label className="campo-grande">Nome do cliente
+        <input value={doc.cliente.nome} onChange={(e) => setCliente('nome', e.target.value)} placeholder="Ex.: Dona Maria" autoFocus={!id} autoComplete="off" enterKeyHint="next" />
+      </label>
+      <label className="campo-grande">WhatsApp do cliente <small>(opcional)</small>
+        <input value={doc.cliente.telefone} onChange={(e) => setCliente('telefone', e.target.value)} placeholder="(51) 98888-7777" inputMode="tel" autoComplete="off" />
+      </label>
+      <div className="cep-numero">
+        <CampoCep rotulo="CEP (opcional)" aoAchar={(e) => { setAchado(e); setCliente('endereco', montarEndereco(e, numero)) }} />
+        <label>Número<input value={numero} onChange={(e) => { setNumero(e.target.value); if (achado) setCliente('endereco', montarEndereco(achado, e.target.value)) }} placeholder="Ex.: 120" maxLength={20} /></label>
+      </div>
+      <label>Endereço do serviço<input value={doc.cliente.endereco} onChange={(e) => setCliente('endereco', e.target.value)} placeholder="Rua, número, bairro" /></label>
+      {!achado && !doc.cliente.endereco && <small className="dica">Coloque o CEP e o app preenche a rua, o bairro e a cidade.</small>}
+    </fieldset>
+  )
 
-      {!recibo && !id && (
-        <div className="modelos">
-          <span className="rotulo">Começar com um modelo pronto</span>
+  const jeitos = (
+    <div className="jeitos" key="jeitos">
+      {passos && <p className="jeitos-titulo">Escolha um jeito fácil de preencher, ou digite embaixo:</p>}
+      <div className="jeitos-grade">
+        <button type="button" className="jeito" onClick={() => setVoz(true)}>
+          <span className="jeito-icone voz"><Icone nome="microfone" tamanho={26} /></span>
+          <strong>Falar</strong><small>Você fala, o app escreve</small>
+        </button>
+        {!recibo && (
+          <button type="button" className={`jeito ${verModelos ? 'ativo' : ''}`} onClick={() => setVerModelos((v) => !v)} aria-expanded={verModelos}>
+            <span className="jeito-icone modelo"><Icone nome="orcamento" tamanho={26} /></span>
+            <strong>Modelo pronto</strong><small>Itens já escritos</small>
+          </button>
+        )}
+        <button type="button" className="jeito" onClick={() => setFolha(true)}>
+          <span className="jeito-icone catalogo"><Icone nome="catalogo" tamanho={26} /></span>
+          <strong>Meus serviços</strong><small>{temCatalogo ? 'Toque e pronto' : 'Salve seus preços'}</small>
+        </button>
+        <button type="button" className="jeito" onClick={() => setFoto(true)}>
+          <span className="jeito-icone foto"><Icone nome="camera" tamanho={26} /></span>
+          <strong>Por foto <span className="selo-pro pequeno">PRO</span></strong><small>A IA monta pra você</small>
+        </button>
+      </div>
+      {verModelos && (
+        <div className="modelos surgir">
+          <span className="rotulo">Toque no seu tipo de serviço:</span>
           <div className="chips">
-            {MODELOS.map((mod) => <button type="button" key={mod.id} className="chip" onClick={() => usarModelo(mod)}>{mod.nome}</button>)}
+            {MODELOS.map((mod) => <button type="button" key={mod.id} className="chip grande" onClick={() => usarModelo(mod)}>{mod.nome}</button>)}
           </div>
         </div>
       )}
+    </div>
+  )
 
+  const totalCaixa = (
+    <div className="total-caixa" key="total">
+      <span>Total {recibo ? 'do recibo' : 'do orçamento'}</span>
+      <strong>{dinheiro(total)}</strong>
+      {contaLucro?.atual && (
+        <button type="button" className={`lucro-privado link ${contaLucro.atual.sobra < 0 ? 'ruim' : ''}`} onClick={() => setCalc(true)}>
+          🔒 {contaLucro.atual.sobra < 0 ? 'Não paga seus gastos' : 'Lucro + reserva'}: <b>{dinheiro(contaLucro.atual.sobra)}</b> · só você vê
+        </button>
+      )}
+    </div>
+  )
+
+  const parteItens = (
+    <div key="itens">
+      {jeitos}
       <fieldset>
-        <legend>Cliente</legend>
-        <label>Nome do cliente*<input value={doc.cliente.nome} onChange={(e) => setCliente('nome', e.target.value)} placeholder="Ex.: Dona Maria" autoFocus={!id} /></label>
-        <label>WhatsApp do cliente<input value={doc.cliente.telefone} onChange={(e) => setCliente('telefone', e.target.value)} placeholder="(11) 98888-7777" inputMode="tel" /></label>
-        <div className="cep-numero">
-          <CampoCep aoAchar={(e) => { setAchado(e); setCliente('endereco', montarEndereco(e, numero)) }} />
-          <label>Número<input value={numero} onChange={(e) => { setNumero(e.target.value); if (achado) setCliente('endereco', montarEndereco(achado, e.target.value)) }} placeholder="Ex.: 120" maxLength={20} /></label>
-        </div>
-        <label>Endereço do serviço<input value={doc.cliente.endereco} onChange={(e) => setCliente('endereco', e.target.value)} placeholder="Rua, número, bairro" /></label>
-        {!achado && !doc.cliente.endereco && <small className="dica">Coloque o CEP e o app preenche a rua, o bairro e a cidade.</small>}
+        <legend>Serviços (mão de obra)</legend>
+        {itens(false)}
+        <button type="button" className="botao botao-somar" onClick={() => addItem('servico')}><Icone nome="mais" tamanho={18} /> Mais um serviço</button>
       </fieldset>
-
+      <fieldset>
+        <legend>Materiais e peças <small className="opcional">(opcional)</small></legend>
+        {!temMaterial && <p className="dica">Separar o material da mão de obra passa mais confiança. Você pode dizer de qual fornecedor é e anexar a nota fiscal.</p>}
+        {itens(true)}
+        <datalist id="servicos">{sugestoes.map((t) => <option key={t} value={t} />)}</datalist>
+        <button type="button" className="botao botao-somar" onClick={() => addItem('material')}><Icone nome="mais" tamanho={18} /> {temMaterial ? 'Mais um material' : 'Pôr material'}</button>
+      </fieldset>
+      {totalCaixa}
       {!recibo && (
         <button type="button" className="botao-catalogo botao-calc" onClick={() => setCalc(true)}>
           <span className="botao-catalogo-icone"><Icone nome="calculadora" /></span>
-          <span><strong>Calcular meu preço e lucro</strong><small>Coloque seus gastos e veja quanto cobrar, quanto sobra e quanto guardar</small></span>
+          <span><strong>Não sabe quanto cobrar?</strong><small>Coloque seus gastos e veja o preço certo, quanto sobra e quanto guardar</small></span>
         </button>
       )}
+    </div>
+  )
+
+  const parteCondicoes = (
+    <fieldset key="condicoes">
+      {!passos && <legend>Detalhes</legend>}
+      {!recibo && (
+        <>
+          <label className="campo-grande">Prazo pra fazer o serviço<input value={doc.prazo || ''} onChange={(e) => set('prazo', e.target.value)} placeholder="Ex.: 1 dia" /></label>
+          <Rapidos opcoes={RAPIDO.prazo} valor={doc.prazo} escolher={(v) => set('prazo', v)} />
+        </>
+      )}
+      <label className="campo-grande">Garantia<input value={doc.garantia || ''} onChange={(e) => set('garantia', e.target.value)} placeholder="Ex.: 90 dias na instalação" /></label>
+      <Rapidos opcoes={RAPIDO.garantia} valor={doc.garantia} escolher={(v) => set('garantia', v)} />
+      <label className="campo-grande">{recibo ? 'Como foi pago' : 'Como o cliente paga'}<input value={doc.pagamento} onChange={(e) => set('pagamento', e.target.value)} /></label>
+      <Rapidos opcoes={recibo ? ['Pix', 'Dinheiro', 'Cartão', 'Transferência'] : RAPIDO.pagamento} valor={doc.pagamento} escolher={(v) => set('pagamento', v)} />
+      {!recibo && (
+        <>
+          <span className="rotulo-campo">Vale por quantos dias?</span>
+          <Rapidos opcoes={RAPIDO.validade} valor={doc.validadeDias} escolher={(v) => set('validadeDias', v)} sufixo=" dias" />
+        </>
+      )}
+      <div className="duas-colunas">
+        <label>Desconto (R$)<CampoDinheiro valor={doc.desconto} mudar={(v) => set('desconto', v)} placeholder="0" /></label>
+        <label>Data<input type="date" value={doc.data} onChange={(e) => set('data', e.target.value)} /></label>
+      </div>
+      {!passos && !recibo && <label>Validade (dias)<input value={doc.validadeDias} onChange={(e) => set('validadeDias', e.target.value)} inputMode="numeric" /></label>}
+      <label>Observações<textarea value={doc.obs} onChange={(e) => set('obs', e.target.value)} rows="3" placeholder={recibo ? '' : 'Ex.: Ponto elétrico por conta do cliente.'} /></label>
+      {temFornecedor && (
+        <label className="interruptor">
+          <input type="checkbox" checked={doc.mostrarFornecedor !== false} onChange={(e) => set('mostrarFornecedor', e.target.checked)} />
+          <span>Mostrar fornecedor e nota fiscal para o cliente</span>
+        </label>
+      )}
+      {passos && (
+        <div className="total-linha">Total: <strong>{dinheiro(total)}</strong></div>
+      )}
+    </fieldset>
+  )
+
+  const parteVisual = (
+    <fieldset key="visual" className="parte-visual">
+      {!passos && <legend>🎨 Visual {recibo ? 'do recibo' : 'do orçamento'}</legend>}
+      <span className="rotulo-campo">Modelo da folha</span>
+      <div className="estilos estilos-grade">
+        {LISTA_ESTILOS.map((e) => {
+          const travado = e.pro && !pro
+          const ativo = espiar ? espiar === e.id : estiloAtual === e.id
+          return (
+            <button type="button" key={e.id} className={`estilo-opcao mini-${e.id} ${ativo ? 'ativo' : ''}`} style={{ '--cor': corAtual }} onClick={() => escolherEstilo(e)} aria-pressed={ativo}>
+              <span className="mini-folha"><i /><i /><i /><i /></span>
+              <span className="estilo-nome">{e.nome}{travado && ' 🔒'}</span>
+              <small>{e.texto}</small>
+            </button>
+          )
+        })}
+      </div>
+      <span className="rotulo-campo">Cor</span>
+      <div className="cores">
+        {[...new Set([...(perfil.cor && !CORES.includes(perfil.cor) ? [perfil.cor] : []), ...CORES])].map((c) => (
+          <button type="button" key={c} className={corAtual === c ? 'cor ativa' : 'cor'} style={{ background: c }} onClick={() => set('cor', c)} aria-label={`Cor ${c}`} />
+        ))}
+      </div>
+      {espiar && (
+        <div className="espiar-aviso surgir">
+          <Cadeado compacto recurso="marca" titulo={`O modelo "${LISTA_ESTILOS.find((e) => e.id === espiar)?.nome}" é do Pro`} />
+          <button type="button" className="botao-link-simples" onClick={() => setEspiar(null)}>Voltar pro meu modelo</button>
+        </div>
+      )}
+      <span className="rotulo-campo">É assim que o cliente vai ver:</span>
+      <div className="previa-final">
+        <Documento doc={{ ...doc, itens: doc.itens.filter(preenchido) }} perfil={perfil} pro={pro} marca={!pro} espiar={espiar} />
+      </div>
+      {pro ? <p className="dica">Logo, frase no rodapé e qualquer cor: em <a href="#/perfil">Meus dados</a>.</p>
+        : <p className="dica">Com o Pro: sua logo, mais 3 modelos e sem a marca OrçaFechou.</p>}
+    </fieldset>
+  )
+
+  const partes = [parteCliente, parteItens, parteCondicoes, parteVisual]
+  const ultimo = passo === PASSOS.length - 1
+
+  return (
+    <form onSubmit={salvar} className={`formulario ${passos ? 'assistente' : ''}`}>
+      {passos ? (
+        <>
+          <div className="passos-topo">
+            <span className="passos-tipo">Novo {nomeTipo}</span>
+            <ol className="passos-barra">
+              {PASSOS.map((p, k) => (
+                <li key={p.id} className={k === passo ? 'atual' : k < passo ? 'feito' : ''}>
+                  <button type="button" onClick={() => k !== passo && irPara(k)} aria-current={k === passo ? 'step' : undefined}>
+                    <span className="passo-bola">{k < passo ? <Icone nome="check" tamanho={14} /> : k + 1}</span>
+                    <span className="passo-nome">{p.curto}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <h1 className="passo-titulo" key={passo}>{PASSOS[passo].titulo}</h1>
+          <div className="passo-corpo" key={`c${passo}`}>{partes[passo]}</div>
+          <button type="button" className="botao-link-simples trocar-modo" onClick={() => trocarModo('tudo')}>Prefiro ver tudo numa tela só</button>
+        </>
+      ) : (
+        <>
+          <h1>{id ? 'Editar' : 'Novo'} {nomeTipo}</h1>
+          {podePassos && <button type="button" className="botao-link-simples trocar-modo" onClick={() => trocarModo('passos')}>Quero fazer passo a passo (mais fácil)</button>}
+          {parteCliente}
+          {parteItens}
+          {parteCondicoes}
+          {parteVisual}
+        </>
+      )}
+
       {calc && <FolhaCalculo docId={doc.id} totalAtual={total} materiaisDoc={materiaisDoc} aoAplicar={usarPreco} fechar={() => { setCalc(false); refazer((n) => n + 1) }} />}
-
-      <button type="button" className="botao-catalogo botao-foto" onClick={() => setFoto(true)}>
-        <span className="botao-catalogo-icone"><Icone nome="camera" /></span>
-        <span><strong>Orçar por foto com IA <span className="selo-pro pequeno">PRO</span></strong><small>{pro ? 'Tire uma foto do serviço e a IA sugere itens e valores' : 'A IA olha a foto e monta o orçamento pra você'}</small></span>
-      </button>
       {foto && <FolhaFoto aoColocar={daFoto} fechar={() => setFoto(false)} />}
-
-      <button type="button" className="botao-catalogo botao-voz" onClick={() => setVoz(true)}>
-        <span className="botao-catalogo-icone"><Icone nome="microfone" /></span>
-        <span><strong>Falar o orçamento</strong><small>Fale os serviços e valores, o app preenche pra você</small></span>
-      </button>
       {voz && <FolhaVoz aoColocar={daVoz} fechar={() => setVoz(false)} />}
-
-      <button type="button" className={`botao-catalogo ${temCatalogo ? '' : 'vazio'}`} onClick={() => setFolha(true)}>
-        <span className="botao-catalogo-icone"><Icone nome="catalogo" /></span>
-        <span><strong>Puxar do meu catálogo</strong><small>{temCatalogo ? 'Toque nos serviços salvos e pronto' : 'Salve seus serviços e preços para não digitar de novo'}</small></span>
-      </button>
       {folha && <FolhaCatalogo itensDoc={doc.itens} aoAdicionar={doCatalogo} fechar={() => setFolha(false)} />}
 
-      <fieldset>
-        <legend>Serviços (mão de obra)</legend>
-        <div className="cabecalho-itens" aria-hidden="true"><span>Descrição</span><span>Qtd</span><span>Valor (R$)</span><span /></div>
-        {linhas(false)}
-        <button type="button" className="botao" onClick={() => addItem('servico')}>+ Adicionar serviço</button>
-      </fieldset>
-
-      <fieldset>
-        <legend>Materiais e peças</legend>
-        {temMaterial ? (
-          <div className="cabecalho-itens" aria-hidden="true"><span>Descrição</span><span>Qtd</span><span>Valor (R$)</span><span /></div>
-        ) : <p className="dica">Opcional. Separar material de mão de obra passa mais confiança ao cliente.</p>}
-        {linhas(true)}
-        <datalist id="servicos">{sugestoes.map((t) => <option key={t} value={t} />)}</datalist>
-        <button type="button" className="botao" onClick={() => addItem('material')}>+ Adicionar material</button>
-      </fieldset>
-
-      <fieldset>
-        <legend>Total</legend>
-        <label className="curto">Desconto (R$)<CampoDinheiro valor={doc.desconto} mudar={(v) => set('desconto', v)} placeholder="0" /></label>
-        <div className="total-ao-vivo">Total: <strong>{dinheiro(total)}</strong></div>
-        {contaLucro?.atual && (
-          <button type="button" className={`lucro-privado link ${contaLucro.atual.sobra < 0 ? 'ruim' : ''}`} onClick={() => setCalc(true)}>
-            🔒 {contaLucro.atual.sobra < 0 ? 'Não paga seus gastos' : 'Lucro + reserva'}: <b>{dinheiro(contaLucro.atual.sobra)}</b> · só você vê
-          </button>
-        )}
-      </fieldset>
-
-      <fieldset>
-        <legend>Detalhes</legend>
-        <div className="duas-colunas">
-          <label>Data<input type="date" value={doc.data} onChange={(e) => set('data', e.target.value)} /></label>
-          {!recibo && <label>Validade (dias)<input value={doc.validadeDias} onChange={(e) => set('validadeDias', e.target.value)} inputMode="numeric" /></label>}
-        </div>
-        <label>{recibo ? 'Forma de pagamento' : 'Condições de pagamento'}<input value={doc.pagamento} onChange={(e) => set('pagamento', e.target.value)} /></label>
-        {!recibo && <label>Prazo de execução<input value={doc.prazo || ''} onChange={(e) => set('prazo', e.target.value)} placeholder="Ex.: 1 dia" /></label>}
-        <label>Garantia<input value={doc.garantia || ''} onChange={(e) => set('garantia', e.target.value)} placeholder="Ex.: 90 dias na instalação" /></label>
-        <label>Observações<textarea value={doc.obs} onChange={(e) => set('obs', e.target.value)} rows="3" placeholder={recibo ? '' : 'Ex.: Ponto elétrico por conta do cliente.'} /></label>
-      </fieldset>
-
-      {erro && <p className="erro">{erro}</p>}
+      {erro && <p className="erro erro-grande" role="alert">{erro}</p>}
       {limite && (
         <div className="cartao aviso-limite">
           <strong>Você usou os orçamentos grátis deste mês. Sinal de que o trabalho está andando! 💪</strong>
@@ -240,8 +471,21 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
         </div>
       )}
       <div className="barra-fixa">
-        <button type="button" className="botao" onClick={() => history.back()}>Cancelar</button>
-        <button className="botao principal" disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar e ver'}</button>
+        {passos ? (
+          <>
+            <button type="button" className="botao grande" onClick={() => (passo ? irPara(passo - 1) : history.back())}>
+              {passo ? <><Icone nome="voltar" tamanho={18} /> Voltar</> : 'Cancelar'}
+            </button>
+            <button className={`botao principal grande ${ultimo ? 'brilho' : ''}`} disabled={salvando}>
+              {salvando ? 'Salvando...' : ultimo ? <>Pronto! Ver {nomeTipo} <Icone nome="check" tamanho={18} /></> : <>Próximo <Icone nome="avancar" tamanho={18} /></>}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="botao" onClick={() => history.back()}>Cancelar</button>
+            <button className="botao principal" disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar e ver'}</button>
+          </>
+        )}
       </div>
     </form>
   )

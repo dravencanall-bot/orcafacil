@@ -224,3 +224,13 @@
 .formulario .vte-interruptor input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: #0f766e; }
 .vte .barra-fixa .botao:not(.grande) { flex: 0 0 auto; max-width: 90px; }
 .vte input[type=file][hidden] { display: none !important; }
+
+/* Vitrine mais fácil: o que falta + textos prontos */
+.vte-facil { background: rgba(255,255,255,.14); border-radius: 12px; padding: 10px 12px; margin: 12px 0 0; font-size: .95rem; }
+.vte-falta li button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; background: none; border: 0; font: inherit; color: var(--texto); text-align: left; cursor: pointer; font-weight: 600; }
+.vte-falta li button .icone { margin-left: auto; color: var(--suave); }
+.vte-pronta { background: #f0fdf4; color: #15803d; font-weight: 700; border-radius: 12px; padding: 12px 14px; }
+.vte-rotulo-escrever { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; color: var(--suave); font-size: .9rem; }
+.vte-escrever { border: 1px solid #c4b5fd; background: #f5f3ff; color: #6d28d9; border-radius: 99px; padding: 7px 12px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.vte-escrever:active { transform: scale(.96); }
+.vte fieldset { scroll-margin-top: 12px; }

@@ -1,19 +1,19 @@
 import { textoAceito } from '../lib/pagamento.js'
 import { dinheiro, dataBR, somarDias, totais, lerNumero, porExtenso, formatarTelefone } from '../lib/formato.js'
+import { ESTILOS, estiloFinal } from '../lib/estilos.js'
 
-export const ESTILOS = {
-  classico: 'Clássico',
-  moderno: 'Moderno',
-  elegante: 'Elegante',
-}
+export { ESTILOS }
 
 // O "papel" do orçamento/recibo: é o que o cliente vê e o que vira PDF.
 // pro: mostra logo, estilo e rodapé personalizados. marca: "Feito com OrçaFechou" no fim.
-export default function Documento({ doc, perfil, marca = true, pro = false }) {
+// O estilo e a cor podem ser escolhidos em cada orçamento (doc.estilo, doc.cor); senão vale o do perfil.
+// espiar: mostra um estilo do Pro só como prévia (quem ainda não é Pro, na hora de escolher).
+export default function Documento({ doc, perfil, marca = true, pro = false, espiar }) {
   const { subtotal, desconto, total } = totais(doc)
   const recibo = doc.tipo === 'recibo'
-  const cor = perfil.cor || '#0f766e'
-  const estilo = pro && ESTILOS[perfil.estilo] ? perfil.estilo : 'classico'
+  const cor = doc.cor || perfil.cor || '#0f766e'
+  const estilo = espiar && ESTILOS[espiar] ? espiar : estiloFinal(doc.estilo || perfil.estilo, pro)
+  const verFornecedor = doc.mostrarFornecedor !== false
   const validade = doc.validadeDias ? somarDias(doc.data, doc.validadeDias) : null
   const preenchidos = (doc.itens || []).filter((i) => i.desc || lerNumero(i.valor))
   const grupos = [
@@ -73,7 +73,16 @@ export default function Documento({ doc, perfil, marca = true, pro = false }) {
             <tbody>
               {g.itens.map((i, k) => (
                 <tr key={k}>
-                  <td>{i.desc}</td>
+                  <td>
+                    {i.desc}
+                    {verFornecedor && i.tipo === 'material' && (i.fornecedor || i.nota?.url) && (
+                      <div className="papel-fornecedor">
+                        {i.fornecedor && <>Fornecedor: {i.fornecedor}</>}
+                        {i.fornecedor && i.nota?.url && ' · '}
+                        {i.nota?.url && <a href={i.nota.url} target="_blank" rel="noreferrer">Ver nota fiscal</a>}
+                      </div>
+                    )}
+                  </td>
                   <td className="num">{lerNumero(i.qtd).toLocaleString('pt-BR')}</td>
                   <td className="num">{dinheiro(lerNumero(i.valor))}</td>
                   <td className="num">{dinheiro(lerNumero(i.qtd) * lerNumero(i.valor))}</td>
