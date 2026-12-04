@@ -11,6 +11,7 @@ import { nuvemAtiva } from '../lib/supabase.js'
 import {
   minhaVitrine, salvarVitrine, enderecoLivre, enviarFoto, apagarFotos, vitrineVazia, DIFERENCIAIS,
   FOTOS_GRATIS, FOTOS_PRO, limparEndereco, enderecoValido, linkVitrine, enderecoCurto,
+  sugestaoTitulo, sugestaoSobre, vitrineInicial,
 } from '../lib/vitrine.js'
 
 // Serviços do catálogo viram serviços da vitrine (com "a partir de R$ ...").
@@ -57,7 +58,7 @@ function Criar({ aoCriar }) {
   const criar = async () => {
     setErro(''); setCriando(true)
     try {
-      const v = await salvarVitrine({ endereco, publicada: true, dados: { ...vitrineVazia, servicos: doCatalogo() } })
+      const v = await salvarVitrine({ endereco, publicada: true, dados: { ...vitrineVazia, ...vitrineInicial(perfil), servicos: doCatalogo() } })
       aoCriar(v)
     } catch (e) { setErro(e.message); setCriando(false) }
   }
@@ -73,6 +74,7 @@ function Criar({ aoCriar }) {
           <li><Icone nome="check" tamanho={16} /><span>Botão <strong>Pedir orçamento</strong>: o cliente chega no seu WhatsApp com o pedido pronto</span></li>
         </ul>
         <a href="#/vitrine-exemplo" target="_blank" rel="noreferrer" className="vte-ver-exemplo">Ver um exemplo →</a>
+        <p className="vte-facil">⏱️ Leva 1 minuto: você escolhe o endereço, <strong>o app já escreve os textos</strong> e depois é só pôr as fotos.</p>
       </div>
       <div className="formulario">
         <fieldset>
@@ -83,7 +85,7 @@ function Criar({ aoCriar }) {
       </div>
       {erro && <p className="erro">{erro}</p>}
       <button className="botao principal grande" onClick={criar} disabled={criando || !enderecoValido(endereco) || ['ocupado', 'conferindo'].includes(situacao)}>
-        {criando ? 'Criando...' : 'Criar minha vitrine'}
+        {criando ? 'Criando...' : 'Criar minha vitrine agora'}
       </button>
     </section>
   )
@@ -107,6 +109,27 @@ function MiniaturaTrabalho({ f, mudarLegenda, tirar }) {
   )
 }
 
+// "Falta pouco": mostra o que ainda falta e leva direto pro lugar certo.
+function Falta({ itens }) {
+  const feitos = itens.filter((i) => i.feito).length
+  if (feitos === itens.length) return <p className="vte-pronta">✅ Sua vitrine está completa! Agora é mandar o link pros clientes.</p>
+  const ir = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  return (
+    <div className="cartao vte-falta primeiros-passos">
+      <div className="pp-topo"><strong>Sua vitrine está {Math.round((feitos / itens.length) * 100)}% pronta</strong><span>{feitos} de {itens.length}</span></div>
+      <div className="barra-uso"><div style={{ width: `${(feitos / itens.length) * 100}%` }} /></div>
+      <ul>
+        {itens.map((i) => (
+          <li key={i.id} className={i.feito ? 'feito' : ''}>
+            {i.feito ? <span><span className="pp-bola"><Icone nome="check" tamanho={14} /></span>{i.texto}</span>
+              : <button type="button" onClick={() => ir(i.id)}><span className="pp-bola" />{i.texto}<Icone nome="avancar" tamanho={16} /></button>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export default function MinhaVitrine() {
   const pro = usePro()
   const perfil = lerPerfil()
@@ -119,6 +142,7 @@ export default function MinhaVitrine() {
   const [novoDiferencial, setNovoDiferencial] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
+  const [vezes, setVezes] = useState({ titulo: 0, sobre: 0 })
   const [esperandoDepois, setEsperandoDepois] = useState(null) // trabalho "antes e depois" esperando a 2ª foto
   const apagar = useRef([])
   const inputFotos = useRef(null)
@@ -231,6 +255,19 @@ export default function MinhaVitrine() {
     setSalvando(false)
   }
 
+  const escrever = (campo) => {
+    const n = vezes[campo] + (dados[campo] ? 1 : 0)
+    set(campo, campo === 'titulo' ? sugestaoTitulo(perfil, n) : sugestaoSobre(perfil, dados.anos, n))
+    setVezes((x) => ({ ...x, [campo]: n }))
+  }
+  const falta = [
+    { id: 'vte-fotos', texto: 'Pôr pelo menos 1 foto de trabalho', feito: trabalhos.some((f) => !f.enviando) },
+    { id: 'vte-textos', texto: 'Frase de destaque', feito: !!dados.titulo.trim() },
+    { id: 'vte-servicos', texto: 'Dizer os serviços que você faz', feito: dados.servicos.some((x) => x.nome.trim()) },
+    { id: 'vte-porque', texto: 'Por que te chamar', feito: dados.diferenciais.length > 0 },
+    { id: 'vte-onde', texto: 'Onde você atende', feito: !!dados.atende.trim() },
+  ]
+
   const link = linkVitrine(v.endereco)
   const compartilharZap = () => window.open(linkWhatsApp('', `Conheça meu trabalho: fotos, serviços e orçamento pelo WhatsApp 👇\n${link}`), '_blank')
   const copiar = async () => {
@@ -257,18 +294,10 @@ export default function MinhaVitrine() {
         </div>
       </div>
 
-      <fieldset>
-        <legend>Foto de capa</legend>
-        <button type="button" className="vte-capa" onClick={() => inputCapa.current.click()} style={{ '--cor': perfil.cor || '#0f766e' }}>
-          {dados.capa?.url || dados.capa?.previa ? <img src={dados.capa.url || dados.capa.previa} alt="Capa" /> : <span><Icone nome="imagem" tamanho={28} />Toque para escolher a foto de capa</span>}
-          {dados.capa?.enviando && <span className="vte-carregando">Enviando...</span>}
-        </button>
-        <p className="dica">Uma foto bonita de um trabalho seu. Se não escolher, usamos a primeira foto dos trabalhos.</p>
-        <input ref={inputCapa} type="file" accept="image/*" hidden onChange={(e) => { trocarCapa(e.target.files[0]); e.target.value = '' }} />
-      </fieldset>
+      <Falta itens={falta} />
 
-      <fieldset>
-        <legend>📸 Trabalhos feitos <span className="vte-contador">{trabalhos.length} de {limite}</span></legend>
+      <fieldset id="vte-fotos">
+        <legend>📸 Fotos dos seus trabalhos <span className="vte-contador">{trabalhos.length} de {limite}</span></legend>
         <p className="dica">É o que mais convence o cliente. Use <strong>antes e depois</strong> sempre que puder: o cliente arrasta e vê a diferença.</p>
         {trabalhos.length > 0 && (
           <div className="vte-trabalhos">
@@ -296,15 +325,18 @@ export default function MinhaVitrine() {
         <input ref={inputDepois} type="file" accept="image/*" hidden onChange={(e) => { escolherDepois(e.target.files[0]); e.target.value = '' }} />
       </fieldset>
 
-      <fieldset>
-        <legend>Apresentação</legend>
-        <label>Frase de destaque<input value={dados.titulo} onChange={(e) => set('titulo', e.target.value)} maxLength={120} placeholder="Ex.: Pintura caprichada, sem sujeira e no prazo." /></label>
-        <label>Sobre você<textarea rows={4} value={dados.sobre} onChange={(e) => set('sobre', e.target.value)} maxLength={700} placeholder="Há quanto tempo trabalha, como cuida do serviço, o que te diferencia..." /></label>
+      <fieldset id="vte-textos">
+        <legend>✍️ Apresentação</legend>
+        <div className="vte-rotulo-escrever"><span>Frase de destaque</span><button type="button" className="vte-escrever" onClick={() => escrever('titulo')}>✨ Escrever pra mim</button></div>
+        <input value={dados.titulo} onChange={(e) => set('titulo', e.target.value)} maxLength={120} placeholder="Ex.: Pintura caprichada, sem sujeira e no prazo." aria-label="Frase de destaque" />
+        <div className="vte-rotulo-escrever"><span>Sobre você</span><button type="button" className="vte-escrever" onClick={() => escrever('sobre')}>✨ Escrever pra mim</button></div>
+        <textarea rows={5} value={dados.sobre} onChange={(e) => set('sobre', e.target.value)} maxLength={700} placeholder="Há quanto tempo trabalha, como cuida do serviço, o que te diferencia..." aria-label="Sobre você" />
+        <p className="dica">Toque em “Escrever pra mim” e depois ajuste do seu jeito.</p>
         <label className="curto">Anos de experiência<input value={dados.anos} onChange={(e) => set('anos', e.target.value.replace(/\D/g, '').slice(0, 2))} inputMode="numeric" placeholder="Ex.: 10" /></label>
       </fieldset>
 
-      <fieldset>
-        <legend>Serviços</legend>
+      <fieldset id="vte-servicos">
+        <legend>🛠️ Serviços que você faz</legend>
         {dados.servicos.map((s) => (
           <div key={s.id} className="vte-servico">
             <div className="vte-servico-linha">
@@ -321,8 +353,9 @@ export default function MinhaVitrine() {
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend>Por que te chamar</legend>
+      <fieldset id="vte-porque">
+        <legend>⭐ Por que te chamar</legend>
+        <p className="dica">Toque nos que valem pra você.</p>
         <div className="vt-chips-escolha vte-chips">
           {[...DIFERENCIAIS, ...dados.diferenciais.filter((d) => !DIFERENCIAIS.includes(d))].map((d) => (
             <button type="button" key={d} className={dados.diferenciais.includes(d) ? 'ativo' : ''} onClick={() => alternarDiferencial(d)}>
@@ -336,12 +369,22 @@ export default function MinhaVitrine() {
         </div>
       </fieldset>
 
-      <fieldset>
-        <legend>Onde e quando</legend>
+      <fieldset id="vte-onde">
+        <legend>📍 Onde e quando</legend>
         <label>Onde atende<input value={dados.atende} onChange={(e) => set('atende', e.target.value)} maxLength={120} placeholder="Ex.: Canoas, Esteio e Porto Alegre" /></label>
         <label>Horário<input value={dados.horario} onChange={(e) => set('horario', e.target.value)} maxLength={80} placeholder="Ex.: Segunda a sábado, das 7h às 18h" /></label>
         <label>Instagram (opcional)<input value={dados.instagram} onChange={(e) => set('instagram', e.target.value)} maxLength={60} placeholder="@seuperfil" autoCapitalize="off" /></label>
         <p className="dica">Nome, profissão, cidade, WhatsApp e logo vêm de <a href="#/perfil">Meus dados</a>.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>🖼️ Foto de capa <small className="opcional">(opcional)</small></legend>
+        <button type="button" className="vte-capa" onClick={() => inputCapa.current.click()} style={{ '--cor': perfil.cor || '#0f766e' }}>
+          {dados.capa?.url || dados.capa?.previa ? <img src={dados.capa.url || dados.capa.previa} alt="Capa" /> : <span><Icone nome="imagem" tamanho={28} />Toque para escolher a foto de capa</span>}
+          {dados.capa?.enviando && <span className="vte-carregando">Enviando...</span>}
+        </button>
+        <p className="dica">Uma foto bonita de um trabalho seu. Se não escolher, usamos a primeira foto dos trabalhos.</p>
+        <input ref={inputCapa} type="file" accept="image/*" hidden onChange={(e) => { trocarCapa(e.target.files[0]); e.target.value = '' }} />
       </fieldset>
 
       <fieldset>
