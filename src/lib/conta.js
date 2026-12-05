@@ -6,6 +6,8 @@ import { baixarCatalogo } from './catalogo.js'
 import { atualizarAberturas, limparAberturas } from './aberturas.js'
 import { atualizarAprovacoes, limparAprovacoes } from './aprovacoes.js'
 import { registroAceite } from './legal.js'
+import { registrarIndicacao, codigoGuardado, DIAS_QUEM_CHEGA } from './indicacao.js'
+import { avisar } from './avisos.js'
 
 let estado = { carregando: nuvemAtiva, user: null, conta: null, admin: false, erro: '', pendentes: 0 }
 const ouvintes = new Set()
@@ -58,7 +60,10 @@ async function aoEntrar(user) {
     await sincronizar(user)
     await baixarCatalogo(user).catch(() => {})
     sincronizadoPara = user.id
+    // Chegou por um link de indicação: ganha os dias de Pro de boas-vindas.
+    const ganhou = codigoGuardado() ? await registrarIndicacao().catch(() => false) : false
     await atualizarConta()
+    if (ganhou) avisar(`🎁 Você ganhou ${DIAS_QUEM_CHEGA} dias de Pro grátis por ter sido convidado!`, { tempo: 6000 })
     atualizarAberturas()
     atualizarAprovacoes()
     mudar({ carregando: false, erro: '' })

@@ -11,6 +11,7 @@ import { nuvemAtiva } from '../lib/supabase.js'
 import { saldo } from '../lib/cobranca.js'
 import { aprovarNoServidor, aprovacaoPublica } from '../lib/aprovacoes.js'
 import { aceitaCartao, linkSeguro } from '../lib/pagamento.js'
+import { linkConvite } from '../lib/indicacao.js'
 
 // Botão que abre o link de pagamento com cartão do próprio profissional (Mercado Pago, InfinitePay...).
 function PagarCartao({ perfil, valor }) {
@@ -96,7 +97,9 @@ export default function Publico({ codigo, id, exemplo }) {
       </main></div>
     )
   }
-  const { doc, perfil, pro, vitrine } = dados
+  const { doc, perfil, pro, vitrine, indicacao } = dados
+  // Convite do plano grátis: leva o código de quem fez o orçamento (indique e ganhe).
+  const convite = linkConvite(indicacao)
   const recibo = doc.tipo === 'recibo'
   const { total } = totais(doc)
   const num = String(doc.numero).padStart(4, '0')
@@ -130,7 +133,7 @@ export default function Publico({ codigo, id, exemplo }) {
     <div className="app publico">
       <main>
         {vencido && <p className="validade-vencida nao-imprimir">Este orçamento venceu em {dataBR(vence)}. Os valores podem ter mudado: confirme com {perfil.nome || 'o profissional'} antes de pagar.</p>}
-        <Documento doc={doc} perfil={perfil} marca={!pro} pro={pro} />
+        <Documento doc={doc} perfil={perfil} marca={!pro} pro={pro} convite={convite} />
         {!recibo && (perfil.telefone || id) && (
           <div className="acoes nao-imprimir">
             <Aprovar id={id} doc={doc} linkZap={perfil.telefone ? aprovar : null} nomeProfissional={perfil.nome} />
@@ -151,9 +154,12 @@ export default function Publico({ codigo, id, exemplo }) {
             <Icone nome="avancar" />
           </a>
         )}
-        <a className="propaganda nao-imprimir" href="/">
-          Você é profissional autônomo? <strong>Faça orçamentos assim de graça →</strong>
-        </a>
+        {!pro && (
+          <a className="propaganda nao-imprimir" href={convite}>
+            Você também é profissional? <strong>Faça orçamentos assim de graça →</strong>
+            {indicacao && <small>Criando a conta por aqui, você ganha 7 dias de Pro.</small>}
+          </a>
+        )}
       </main>
     </div>
   )

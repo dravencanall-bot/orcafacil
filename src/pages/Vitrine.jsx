@@ -3,6 +3,7 @@ import '../vitrine.css'
 import Icone from '../components/Icone.jsx'
 import { linkWhatsApp } from '../lib/formato.js'
 import { vitrinePublica, contarNaVitrine, vitrineVazia } from '../lib/vitrine.js'
+import { linkConvite } from '../lib/indicacao.js'
 
 // Vitrine de exemplo (orcafechou.vercel.app/#/vitrine-exemplo): para mostrar a quem ainda não usa o app.
 const IMG = '/exemplo-vitrine/'
@@ -267,7 +268,7 @@ export function PaginaVitrine({ v, exemplo = false }) {
         )}
 
         {!pro && (
-          <a className="vt-propaganda" href="/">
+          <a className="vt-propaganda" href={linkConvite(v.indicacao)}>
             <img src="/icon.svg" alt="" width="28" height="28" />
             <span>Você é profissional? <strong>Crie sua vitrine grátis no OrçaFechou</strong></span>
           </a>

@@ -15,6 +15,7 @@ import Resumo from './pages/Resumo.jsx'
 import Cobrar from './pages/Cobrar.jsx'
 import Vitrine from './pages/Vitrine.jsx'
 import MinhaVitrine from './pages/MinhaVitrine.jsx'
+import Indicar from './pages/Indicar.jsx'
 import { Termos, Privacidade } from './pages/Legal.jsx'
 import AceitarTermos from './pages/AceitarTermos.jsx'
 import { aceitouTermosAtuais } from './lib/legal.js'
@@ -85,6 +86,7 @@ export default function App() {
   else if (pagina === 'resumo') conteudo = <Resumo />
   else if (pagina === 'cobrar') conteudo = <Cobrar />
   else if (pagina === 'vitrine') conteudo = <MinhaVitrine />
+  else if (pagina === 'indicar') conteudo = <Indicar />
   else conteudo = <Inicio />
 
   const logado = !nuvemAtiva || (user && !carregando && aceitouTermosAtuais(user))

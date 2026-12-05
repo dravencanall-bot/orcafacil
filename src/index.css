@@ -95,12 +95,15 @@ h1 { font-size: 1.4rem; margin: 8px 0 16px; }
 .papel-assinatura { text-align: center; margin: 48px auto 0; max-width: 280px; }
 .linha-assinatura { border-top: 1px solid var(--texto); margin-bottom: 6px; }
 .papel-rodape { text-align: center; color: #cbd5e1; font-size: .72rem; margin-top: 20px; }
+.papel-rodape.convite a { color: #94a3b8; text-decoration: none; }
+.papel-rodape.convite strong { color: #0f766e; }
 
 .pix { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 16px; margin-top: 16px; text-align: center; display: grid; gap: 10px; justify-items: center; }
 .pix h3 { margin: 0; }
 .publico main { padding-top: 16px; }
 .publico .acoes { margin-top: 16px; }
 .propaganda { display: block; text-align: center; margin-top: 24px; padding: 14px; border-radius: 12px; background: #ccfbf1; color: var(--verde-escuro); text-decoration: none; }
+.propaganda small { display: block; margin-top: 4px; font-size: .8rem; opacity: .85; }
 
 @media (max-width: 420px) {
   .papel { padding: 14px; }
@@ -889,3 +892,33 @@ main > * { animation: tela-entra .28s ease-out both; }
 }
 @media (prefers-reduced-motion: reduce) { .passo-titulo, .passo-corpo, .item-cartao { animation: none !important; } }
 .botao-nota input[type="file"] { display: none !important; }
+
+/* ---------- Indique e ganhe ---------- */
+.voltar-topo { display: inline-flex; align-items: center; gap: 4px; color: var(--suave); text-decoration: none; font-size: .9rem; margin-bottom: 8px; }
+.indicar-topo { text-align: center; padding: 8px 4px 4px; }
+.indicar-topo h1 { margin: 6px 0 8px; font-size: 1.5rem; }
+.indicar-topo p { margin: 0; color: #334155; }
+.indicar-presente { font-size: 3rem; display: inline-block; animation: indicar-pula 2.4s ease-in-out infinite; }
+@keyframes indicar-pula { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-6px) rotate(-6deg); } }
+.indicar-passos { list-style: none; padding: 0; margin: 18px 0; display: grid; gap: 10px; }
+.indicar-passos li { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px; }
+.indicar-passos li > span { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--verde); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.indicar-passos strong { display: block; }
+.indicar-passos small { color: var(--suave); }
+.indicar-link { display: grid; gap: 6px; margin-bottom: 12px; }
+.indicar-link > small { color: var(--suave); font-weight: 600; }
+.indicar-url { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 12px; border-radius: 10px; border: 2px dashed #5eead4; background: #f0fdfa; color: var(--verde-escuro); font-weight: 700; font-size: 1rem; word-break: break-all; text-align: left; cursor: pointer; }
+.indicar .botao.whatsapp { margin-bottom: 8px; }
+.botao.desligado { opacity: .5; pointer-events: none; }
+.indicar-numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.indicar-numeros div { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 12px 6px; text-align: center; }
+.indicar-numeros strong { display: block; font-size: 1.5rem; color: var(--verde); }
+.indicar-numeros small { color: var(--suave); font-size: .78rem; }
+.indicar-dica { margin-top: 18px; }
+.cartao-indicar { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #fff7ed, #ffedd5); border: 1px solid #fed7aa; color: #7c2d12; text-decoration: none; }
+.cartao-indicar > span:first-child { font-size: 1.6rem; }
+.cartao-indicar strong { display: block; }
+.cartao-indicar small { color: #9a3412; }
+.cartao-indicar > :last-child { margin-left: auto; flex: none; }
+.faixa-convite { display: flex; gap: 10px; align-items: center; text-align: left; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+.faixa-convite > span { font-size: 1.6rem; }

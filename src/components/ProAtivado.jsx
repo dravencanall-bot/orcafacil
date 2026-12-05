@@ -3,6 +3,7 @@ import { supabase, nuvemAtiva, PLANOS } from '../lib/supabase.js'
 import { useConta, marcarEsperandoPro } from '../lib/conta.js'
 import { dataBR } from '../lib/formato.js'
 import { RECURSOS_PRO_ATIVOS } from '../lib/pro.js'
+import { minhasIndicacoes, DIAS_QUEM_INDICA } from '../lib/indicacao.js'
 
 // Comemoração que aparece no app do usuário quando o dono libera o Pro dele.
 const chave = (uid) => `orcafechou_pro_visto_${uid}`
@@ -41,7 +42,12 @@ export default function ProAtivado() {
           plano = new Date(ate) - new Date(visto.ate) > 300 * 86400000 ? 'anual' : 'mensal'
         }
       }
-      gravarVisto(uid, { pedido: ultimo?.status === 'aprovado' ? ultimo.id : visto?.pedido ?? null, ate })
+      // Ganhou dias por indicar alguém que assinou: comemoração própria (não é pagamento).
+      const ind = await minhasIndicacoes().catch(() => null)
+      if (cancelado) return
+      const pagaram = ind?.pagaram || 0
+      if (plano !== 'anual' && pro && visto && pagaram > (visto.indicacoes || 0)) plano = 'indicacao'
+      gravarVisto(uid, { pedido: ultimo?.status === 'aprovado' ? ultimo.id : visto?.pedido ?? null, ate, indicacoes: pagaram })
       if (plano) setFesta({ plano, ate })
     })()
     return () => { cancelado = true }
@@ -57,6 +63,7 @@ export default function ProAtivado() {
   if (!festa) return null
   const p = PLANOS[festa.plano] || PLANOS.mensal
   const fechar = () => setFesta(null)
+  const indicacao = festa.plano === 'indicacao'
 
   return (
     <div className="festa-fundo" role="dialog" aria-modal="true" aria-labelledby="festa-titulo" onClick={fechar}>
@@ -68,17 +75,19 @@ export default function ProAtivado() {
       <div className="festa-cartao" onClick={(e) => e.stopPropagation()}>
         <div className="festa-coroa" aria-hidden="true">👑</div>
         <span className="selo-pro">PRO</span>
-        <h1 id="festa-titulo">Seu Pro foi ativado!</h1>
-        <p className="festa-sub">Pagamento confirmado. Valeu por apoiar o OrçaFechou!</p>
+        <h1 id="festa-titulo">{indicacao ? `Você ganhou ${DIAS_QUEM_INDICA} dias de Pro!` : 'Seu Pro foi ativado!'}</h1>
+        <p className="festa-sub">{indicacao ? 'Um colega que você indicou assinou o Pro. Valeu por espalhar o OrçaFechou!' : 'Pagamento confirmado. Valeu por apoiar o OrçaFechou!'}</p>
         <div className="festa-plano">
-          <span>Plano {p.nome}</span>
+          <span>{indicacao ? 'Presente por indicação' : `Plano ${p.nome}`}</span>
           {festa.ate && <strong>válido até {dataBR(festa.ate)}</strong>}
         </div>
         <ul className="festa-lista">
           <li>✓ Orçamentos ilimitados</li>
           {RECURSOS_PRO_ATIVOS.map((r) => <li key={r.id}>{r.icone} {r.titulo}</li>)}
         </ul>
-        <a className="botao principal grande" href="#/novo" onClick={fechar}>Fazer um orçamento agora</a>
+        {indicacao
+          ? <a className="botao principal grande" href="#/indicar" onClick={fechar}>Indicar mais gente</a>
+          : <a className="botao principal grande" href="#/novo" onClick={fechar}>Fazer um orçamento agora</a>}
         <button className="botao-link-simples" onClick={fechar}>Fechar</button>
       </div>
     </div>
