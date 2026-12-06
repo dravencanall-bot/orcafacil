@@ -1,7 +1,7 @@
 // Service worker simples: deixa o app abrir mesmo sem internet.
-const CACHE = 'orcafechou-v4';
+const CACHE = 'orcafechou-v5';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/icon.svg', '/manifest.webmanifest'])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'])));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
