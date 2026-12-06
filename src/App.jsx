@@ -97,7 +97,7 @@ export default function App() {
     <div className={`app ${comMenu ? 'com-menu' : ''}`}>
       <header className="topo nao-imprimir">
         <a href="#/" className="marca">
-          <img src="/icon.svg" alt="" width="28" height="28" /> OrçaFechou
+          <img src="/icon.svg" alt="" width="28" height="28" /> <span>OrçaFechou<span className="marca-ponto">.</span></span>
         </a>
         {(!nuvemAtiva || user) && (
           <nav className="menu">

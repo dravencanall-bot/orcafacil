@@ -10,7 +10,9 @@ a { color: var(--verde); }
 h1 { font-size: 1.4rem; margin: 8px 0 16px; }
 .app { max-width: 720px; margin: 0 auto; padding: 0 16px 96px; }
 .topo { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; }
-.marca { display: flex; gap: 8px; align-items: center; font-weight: 800; font-size: 1.15rem; text-decoration: none; color: var(--texto); }
+.marca { display: flex; gap: 8px; align-items: center; font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; text-decoration: none; color: var(--texto); }
+.marca img { border-radius: 7px; }
+.marca-ponto { color: #f59e0b; }
 .botao-link { font-weight: 600; text-decoration: none; }
 
 .botao { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 10px;
