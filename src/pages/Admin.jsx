@@ -65,7 +65,7 @@ export default function Admin() {
     if (confirmar && !confirm(confirmar)) return
     const { data, error } = await supabase.rpc(nome, args)
     if (error) return alert('Erro: ' + error.message)
-    if (nome === 'admin_dar_pro' && u) setLiberado({ ...u, ate: data })
+    if ((nome === 'admin_dar_pro' || nome === 'admin_dar_teste') && u) setLiberado({ ...u, ate: data, teste: nome === 'admin_dar_teste' })
     carregar(busca)
   }
 
@@ -103,6 +103,7 @@ export default function Admin() {
           </div>
         </div>
         <div className="acoes-linha">
+          {!u.pedido_id && <button className="botao" onClick={() => acao('admin_dar_teste', { uid: u.user_id, dias: 15 }, `Dar 15 dias de Pro GRÁTIS (teste) para ${u.email}? Não conta como pagamento.`, u)}>+15 dias grátis</button>}
           <button className={u.pedido_plano === 'mensal' ? 'botao principal' : 'botao'} onClick={() => acao('admin_dar_pro', { uid: u.user_id, dias: 30 }, `Liberar 30 dias de Pro para ${u.email}?`, u)}>+30 dias</button>
           <button className={u.pedido_plano === 'anual' ? 'botao principal' : 'botao'} onClick={() => acao('admin_dar_pro', { uid: u.user_id, dias: 365 }, `Liberar 1 ano de Pro para ${u.email}?`, u)}>+1 ano</button>
           {u.pedido_id && <button className="botao" onClick={() => acao('admin_recusar_pedido', { pid: u.pedido_id }, 'Recusar este pedido? (use quando o Pix não caiu)')}>Recusar</button>}
@@ -129,10 +130,12 @@ export default function Admin() {
 
       {liberado && (
         <div className="aviso liberado">
-          <p>✓ Pro liberado para <strong>{liberado.nome || liberado.email}</strong>{liberado.ate && <> até {dataBR(liberado.ate)}</>}. Quando a pessoa abrir o app, aparece a comemoração.</p>
+          <p>✓ {liberado.teste ? 'Teste grátis do Pro liberado' : 'Pro liberado'} para <strong>{liberado.nome || liberado.email}</strong>{liberado.ate && <> até {dataBR(liberado.ate)}</>}. Quando a pessoa abrir o app, aparece a comemoração.</p>
           {liberado.telefone && soZap(liberado.telefone) && (
             <a className="botao whatsapp" target="_blank" rel="noreferrer"
-              href={linkWhatsApp(liberado.telefone, `Oi${liberado.nome ? ' ' + primeiroNome(liberado.nome) : ''}! Seu OrçaFechou Pro foi liberado${liberado.ate ? ` até ${dataBR(liberado.ate)}` : ''}. É só abrir o app. Obrigado!`)}>
+              href={linkWhatsApp(liberado.telefone, liberado.teste
+                ? `Oi${liberado.nome ? ' ' + primeiroNome(liberado.nome) : ''}! Liberei 15 dias do OrçaFechou Pro de presente pra você testar tudo${liberado.ate ? ` (até ${dataBR(liberado.ate)})` : ''}. É só abrir o app. Se gostar, depois é só assinar. Qualquer dúvida me chama!`
+                : `Oi${liberado.nome ? ' ' + primeiroNome(liberado.nome) : ''}! Seu OrçaFechou Pro foi liberado${liberado.ate ? ` até ${dataBR(liberado.ate)}` : ''}. É só abrir o app. Obrigado!`)}>
               Avisar no WhatsApp
             </a>
           )}
