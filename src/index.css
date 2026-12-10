@@ -994,3 +994,30 @@ main > * { animation: tela-entra .28s ease-out both; }
 .funil-linha small { color: var(--suave); font-weight: 500; }
 .funil-barra { height: 10px; border-radius: 99px; background: #f1f5f9; overflow: hidden; margin-top: 3px; }
 .funil-barra div { height: 100%; border-radius: 99px; background: var(--verde); }
+
+/* ---------- Contrato junto com o orçamento ---------- */
+.contrato-folha { margin-top: 16px; font-size: .9rem; line-height: 1.5; }
+.contrato-titulo { margin: 0; font-size: 1.15rem; text-transform: uppercase; letter-spacing: .04em; color: var(--cor); text-align: center; }
+.contrato-sub { margin: 2px 0 14px; text-align: center; color: var(--suave); font-size: .85rem; }
+.contrato-partes { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border-left: 3px solid var(--cor); }
+.contrato-clausulas { margin: 14px 0 0; padding-left: 22px; display: grid; gap: 8px; }
+.contrato-clausulas li::marker { font-weight: 700; color: var(--cor); }
+.contrato-aceite { display: flex; gap: 8px; align-items: flex-start; margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+.contrato-aceite strong { display: block; }
+.contrato-assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 44px; text-align: center; font-size: .85rem; }
+.contrato-nota { margin: 18px 0 0; padding: 10px 12px; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: .92rem; }
+.cartao-contrato { display: flex; gap: 12px; align-items: center; width: 100%; margin-top: 14px; text-align: left; font: inherit; cursor: pointer; border: 2px dashed #93c5fd; background: #eff6ff; color: #1e3a8a; }
+.cartao-contrato small { display: block; color: #334155; font-size: .88rem; margin-top: 2px; }
+.cartao-contrato-icone { font-size: 1.8rem; flex: none; }
+.aceite-contrato { margin-top: 4px !important; font-weight: 400 !important; align-items: flex-start !important; }
+.aceite-contrato .botao-link-simples { padding: 0; font: inherit; font-weight: 600; text-decoration: underline; display: inline; min-height: 0; }
+.confirmar-aprovacao label small { font-weight: 400; color: var(--suave); }
+.parte-contrato { margin-top: 16px; padding: 4px 12px 12px; border: 1px solid var(--borda); border-radius: 14px; background: #fff; display: grid; gap: 8px; }
+.parte-contrato.ligado { border-color: #93c5fd; background: #f8fbff; }
+.parte-contrato .interruptor { align-items: flex-start !important; margin-top: 10px !important; }
+.parte-contrato .interruptor small { display: block; color: var(--suave); font-size: .85rem; margin-top: 2px; }
+.parte-contrato .dica { margin: 0; }
+@media print {
+  .contrato-folha { break-before: page; margin-top: 0; }
+  .contrato-partes, .contrato-aceite { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -12,6 +12,8 @@ import { saldo } from '../lib/cobranca.js'
 import { aprovarNoServidor, aprovacaoPublica } from '../lib/aprovacoes.js'
 import { aceitaCartao, linkSeguro } from '../lib/pagamento.js'
 import { linkConvite } from '../lib/indicacao.js'
+import Contrato from '../components/Contrato.jsx'
+import { contratoLigado, aceitarContrato, aceitePublico, conferirDocumento, formatarDocumento } from '../lib/contrato.js'
 
 // Botão que abre o link de pagamento com cartão do próprio profissional (Mercado Pago, InfinitePay...).
 function PagarCartao({ perfil, valor }) {
@@ -29,21 +31,35 @@ function PagarCartao({ perfil, valor }) {
 // Botão "Aprovar orçamento" do cliente.
 // Com link curto (conta no servidor): grava a aprovação e o profissional recebe o aviso no app.
 // Com link comprido (modo antigo) ou se o servidor falhar: abre o WhatsApp com a mensagem pronta.
-function Aprovar({ id, doc, linkZap, nomeProfissional }) {
+// Com contrato: pede também o CPF (opcional) e o "Li e aceito o contrato".
+function Aprovar({ id, doc, linkZap, nomeProfissional, contrato, aoAceitar, lerContrato }) {
   const [fase, setFase] = useState(id ? 'carregando' : 'botao') // carregando | botao | confirmar | enviando | aprovado
   const [quando, setQuando] = useState(null)
   const [nome, setNome] = useState(doc.cliente?.nome || '')
+  const [cpf, setCpf] = useState('')
+  const [leu, setLeu] = useState(false)
   const [erro, setErro] = useState('')
 
   useEffect(() => {
     if (!id) return
-    aprovacaoPublica(id).then((em) => { if (em) { setQuando(em); setFase('aprovado') } else setFase('botao') })
-  }, [id])
+    if (contrato) aceitePublico(id).then((a) => { if (a?.em) { setQuando(a.em); setFase('aprovado'); aoAceitar(a) } else setFase('botao') })
+    else aprovacaoPublica(id).then((em) => { if (em) { setQuando(em); setFase('aprovado') } else setFase('botao') })
+  }, [id, contrato])
 
   const confirmar = async () => {
-    setFase('enviando'); setErro('')
-    const em = await aprovarNoServidor(id, nome.trim())
-    if (em) { setQuando(em); setFase('aprovado'); return }
+    setErro('')
+    if (contrato) {
+      if (!nome.trim()) { setErro('Escreva seu nome.'); return }
+      if (!conferirDocumento(cpf)) { setErro('Esse CPF não está certo. Confira os números ou deixe em branco.'); return }
+      if (!leu) { setErro('Marque "Li e aceito o contrato" para continuar.'); return }
+    }
+    setFase('enviando')
+    const em = contrato ? await aceitarContrato(id, nome.trim(), cpf) : await aprovarNoServidor(id, nome.trim())
+    if (em) {
+      setQuando(em); setFase('aprovado')
+      if (contrato) aceitePublico(id).then((a) => aoAceitar(a?.em ? a : { em, nome: nome.trim() }))
+      return
+    }
     if (linkZap) { window.open(linkZap, '_blank'); setFase('botao') } else { setErro('Não foi possível aprovar agora. Confira a internet e tente de novo.'); setFase('confirmar') }
   }
 
@@ -52,7 +68,7 @@ function Aprovar({ id, doc, linkZap, nomeProfissional }) {
     return (
       <div className="cartao aprovado-ok surgir">
         <div className="aprovado-selo">✅</div>
-        <strong>Orçamento aprovado!</strong>
+        <strong>{contrato ? 'Orçamento aprovado e contrato aceito!' : 'Orçamento aprovado!'}</strong>
         <p>{nomeProfissional || 'O profissional'} já recebeu o aviso{quando ? ` (${new Date(quando).toLocaleDateString('pt-BR')})` : ''}. Agora é só combinar o dia do serviço.</p>
         {linkZap && <a className="botao whatsapp grande" href={linkZap} target="_blank" rel="noreferrer">Combinar no WhatsApp</a>}
       </div>
@@ -61,18 +77,42 @@ function Aprovar({ id, doc, linkZap, nomeProfissional }) {
   if (!id) {
     return linkZap ? <a className="botao whatsapp grande" href={linkZap} target="_blank" rel="noreferrer">Aprovar orçamento</a> : null
   }
-  if (fase === 'botao') return <button className="botao whatsapp grande" onClick={() => setFase('confirmar')}>Aprovar orçamento</button>
+  if (fase === 'botao') return <button className="botao whatsapp grande" onClick={() => setFase('confirmar')}>{contrato ? 'Aprovar e aceitar o contrato' : 'Aprovar orçamento'}</button>
   return (
     <div className="cartao confirmar-aprovacao surgir">
-      <strong>Confirmar aprovação?</strong>
-      <label>Seu nome
+      <strong>{contrato ? 'Aprovar o orçamento e aceitar o contrato?' : 'Confirmar aprovação?'}</strong>
+      <label>Seu nome completo
         <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Como o profissional te conhece" maxLength={80} autoComplete="name" />
       </label>
+      {contrato && (
+        <>
+          <label>Seu CPF <small>(opcional, deixa o contrato mais seguro pros dois)</small>
+            <input value={cpf} onChange={(e) => setCpf(formatarDocumento(e.target.value))} placeholder="000.000.000-00" inputMode="numeric" maxLength={18} />
+          </label>
+          <label className="interruptor aceite-contrato">
+            <input type="checkbox" checked={leu} onChange={(e) => setLeu(e.target.checked)} />
+            <span>Li e aceito o <button type="button" className="botao-link-simples" onClick={lerContrato}>contrato de prestação de serviço</button></span>
+          </label>
+        </>
+      )}
       {erro && <p className="erro">{erro}</p>}
-      <button className="botao whatsapp grande" onClick={confirmar} disabled={fase === 'enviando'}>{fase === 'enviando' ? 'Aprovando...' : 'Sim, aprovo este orçamento'}</button>
+      <button className="botao whatsapp grande" onClick={confirmar} disabled={fase === 'enviando'}>{fase === 'enviando' ? 'Aprovando...' : contrato ? 'Sim, aprovo e aceito' : 'Sim, aprovo este orçamento'}</button>
       <button className="botao-link-simples" onClick={() => setFase('botao')} disabled={fase === 'enviando'}>Voltar</button>
     </div>
   )
+}
+
+// Cartão do contrato na página do cliente: fechado (com botão "Ler o contrato") ou aberto.
+function CartaoContrato({ doc, perfil, aceite, aberto, abrir }) {
+  if (!aberto) {
+    return (
+      <button type="button" className="cartao cartao-contrato nao-imprimir" onClick={abrir}>
+        <span className="cartao-contrato-icone" aria-hidden="true">📝</span>
+        <span><strong>{aceite ? 'Contrato aceito' : 'Este orçamento vem com contrato'}</strong><small>Prazo, garantia, pagamento e o que acontece se alguém desistir. Toque para ler.</small></span>
+      </button>
+    )
+  }
+  return <div id="contrato"><Contrato doc={doc} perfil={perfil} aceite={aceite} esconderCpf /></div>
 }
 
 const dadosExemplo = () => ({ doc: { ...EXEMPLO.doc, data: hojeISO() }, perfil: { ...perfilVazio, ...EXEMPLO.perfil }, pro: true })
@@ -83,6 +123,9 @@ export default function Publico({ codigo, id, exemplo }) {
   // Link comprido (#/v/...) traz todos os dados dentro do próprio link, então qualquer pessoa conseguiria
   // montar um falso (com outra chave Pix) usando o endereço do app. Com contas ligadas, só vale o link curto.
   const [dados, setDados] = useState(() => (exemplo ? dadosExemplo() : id ? undefined : nuvemAtiva ? null : decodificar(codigo || '')))
+  const [verContrato, setVerContrato] = useState(false)
+  const [aceite, setAceite] = useState(null)
+  const lerContrato = () => { setVerContrato(true); setTimeout(() => document.getElementById('contrato')?.scrollIntoView({ behavior: 'smooth' }), 50) }
   useEffect(() => { if (id) buscarPublico(id).then((d) => { setDados(d); if (d) registrarAbertura(id) }) }, [id])
   useEffect(() => {
     if (!dados?.doc) return
@@ -109,6 +152,8 @@ export default function Publico({ codigo, id, exemplo }) {
   const duvida = linkWhatsApp(perfil.telefone, `Olá, ${perfil.nome}! Tenho uma dúvida sobre o orçamento nº ${num}.`)
   const vence = !recibo && doc.validadeDias && doc.data ? somarDias(doc.data, doc.validadeDias) : null
   const vencido = vence && vence < hojeISO()
+  // Contrato junto: recurso do Pro, só com link curto (o aceite fica guardado no servidor).
+  const comContrato = Boolean(pro && id && contratoLigado(doc))
 
   if (exemplo) {
     return (
@@ -136,7 +181,7 @@ export default function Publico({ codigo, id, exemplo }) {
         <Documento doc={doc} perfil={perfil} marca={!pro} pro={pro} convite={convite} />
         {!recibo && (perfil.telefone || id) && (
           <div className="acoes nao-imprimir">
-            <Aprovar id={id} doc={doc} linkZap={perfil.telefone ? aprovar : null} nomeProfissional={perfil.nome} />
+            <Aprovar id={id} doc={doc} linkZap={perfil.telefone ? aprovar : null} nomeProfissional={perfil.nome} contrato={comContrato} aoAceitar={setAceite} lerContrato={lerContrato} />
             <div className="acoes-linha">
               {perfil.telefone && <a className="botao" href={duvida} target="_blank" rel="noreferrer">Tirar dúvida</a>}
               <button className="botao" onClick={() => window.print()}>Baixar PDF</button>
@@ -144,6 +189,7 @@ export default function Publico({ codigo, id, exemplo }) {
           </div>
         )}
         {recibo && <div className="acoes nao-imprimir"><button className="botao" onClick={() => window.print()}>Baixar PDF</button></div>}
+        {comContrato && <CartaoContrato doc={doc} perfil={perfil} aceite={aceite} aberto={verContrato} abrir={lerContrato} />}
         {!recibo && recebido > 0 && <p className="faixa-saldo nao-imprimir">Já pago: {dinheiro(recebido)} · <strong>Falta pagar: {dinheiro(falta)}</strong></p>}
         {!recibo && falta > 0 && <PixBox perfil={perfil} valor={falta} identificador={`ORC${doc.numero}`} />}
         {!recibo && falta > 0 && <PagarCartao perfil={perfil} valor={falta} />}

@@ -168,6 +168,7 @@ export default function Plano({ escolher }) {
           <tr><td>Recibos, Pix no link e calculadora de lucro</td><td>✓</td><td className="col-pro">✓</td></tr>
           <tr><td>Valor fechado no mês (tela inicial)</td><td>✓</td><td className="col-pro">✓</td></tr>
           <tr><td>Lembrete de orçamento esquecido</td><td>1 por mês</td><td className="col-pro">Ilimitado</td></tr>
+          <tr><td>Contrato junto, aceito pelo link</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Cobrança pronta no WhatsApp</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Aviso “cliente abriu”</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Catálogo de serviços</td><td>3 itens</td><td className="col-pro">Ilimitado</td></tr>
