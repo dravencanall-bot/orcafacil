@@ -281,7 +281,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
       <div className="jeitos-grade">
         <button type="button" className="jeito" onClick={() => setVoz(true)}>
           <span className="jeito-icone voz"><Icone nome="microfone" tamanho={26} /></span>
-          <strong>Falar</strong><small>Você fala, o app escreve</small>
+          <strong>Falar</strong><small>Você fala, o app organiza</small>
         </button>
         {!recibo && (
           <button type="button" className={`jeito ${verModelos ? 'ativo' : ''}`} onClick={() => setVerModelos((v) => !v)} aria-expanded={verModelos}>
