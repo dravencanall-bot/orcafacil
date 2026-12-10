@@ -2,7 +2,8 @@
 // Ex.: "troca de 3 tomadas 150 reais, mais material 40"
 //   -> [{ desc: 'Troca de 3 tomadas', qtd: '1', valor: '150', tipo: 'servico' },
 //       { desc: 'Material', qtd: '1', valor: '40', tipo: 'material' }]
-// Roda tudo no aparelho, sem IA e sem custo.
+// Roda tudo no aparelho, sem IA e sem custo. (Com a IA ligada, resumirComIA() faz o mesmo bem melhor.)
+import { supabase, nuvemAtiva } from './supabase.js'
 
 const UNIDADES = {
   zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
@@ -17,9 +18,11 @@ const CADA = new Set(['cada', 'unidade', 'unitario', 'peca'])
 // Palavras que separam um item do outro.
 const LIGA = new Set(['mais', 'e', 'tambem', 'depois', 'outro', 'outra', 'com'])
 // Palavras de "enchimento" que sobram no fim da descrição ("... por 150", "... fica 150").
-const SOBRA_FIM = new Set(['por', 'a', 'de', 'no', 'na', 'valor', 'fica', 'ficou', 'sai', 'saiu', 'custa', 'custo', 'e', 'o', 'é', 'total', 'preco', 'preço', 'cobro', 'cobrar', 'vou', 'sendo', 'que', 'em', 'pra', 'para', 'dá', 'da', 'deu', 'cada', 'uma', 'um', 'unidade', 'r$'])
-const SOBRA_INICIO = new Set(['mais', 'e', 'tambem', 'também', 'depois', 'com', 'o', 'a', 'outro', 'outra', 'ai', 'aí', 'então', 'entao', 'né', 'ne'])
+const SOBRA_FIM = new Set(['por', 'a', 'de', 'no', 'na', 'valor', 'fica', 'ficou', 'sai', 'saiu', 'custa', 'custo', 'e', 'o', 'é', 'total', 'preco', 'preço', 'cobro', 'cobrar', 'vou', 'sendo', 'que', 'em', 'pra', 'para', 'dá', 'da', 'deu', 'cada', 'uma', 'um', 'unidade', 'r$', 'uns', 'umas', 'deu', 'ficou', 'tipo', 'né', 'ne', 'aí', 'ai'])
+const SOBRA_INICIO = new Set(['vai', 'vão', 'vao', 'uns', 'umas', 'tipo', 'mais', 'e', 'tambem', 'também', 'depois', 'com', 'o', 'a', 'outro', 'outra', 'ai', 'aí', 'então', 'entao', 'né', 'ne'])
 const MATERIAL = /\b(materia(l|is)|pe[çc]as?|produtos?)\b/
+// Material comum falado sozinho no começo do item ("tinta 200", "madeira 150").
+const MATERIAL_INICIO = /^(tintas?|madeiras?|fios?|cabos?|canos?|cimento|areia|brita|tijolos?|blocos?|pisos?|azulejos?|porcelanato|argamassa|rejunte|parafusos?|pregos?|cola|verniz|lixas?|massa corrida|selador|gesso|telhas?|disjuntor(es)?|lampadas?|conexoes|registro)\b/
 
 const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '')
 
@@ -90,23 +93,58 @@ function quebrar(texto) {
   return juntarNumeros(palavras).map((p) => ({ ...p, num: p.num ?? numeroDigitado(p.txt), chave: semAcento(p.txt.toLowerCase()) }))
 }
 
+// Conversa do começo da fala que não vai pro orçamento ("eu quero", "vou ter que", "o cliente quer"...).
+const CONVERSA = new Set(['eu', 'quero', 'queria', 'vou', 'vamos', 'preciso', 'precisa', 'tenho', 'tem', 'ter', 'que', 'de', 'pra', 'para',
+  'cliente', 'ele', 'ela', 'gente', 'dele', 'dela', 'é', 'e', 'o', 'a', 'ai', 'aí', 'então', 'entao', 'tipo', 'bom', 'bem', 'olha', 'seguinte',
+  'agora', 'primeiro', 'também', 'tambem', 'mais', 'né', 'ne', 'daí', 'dai', 'aqui', 'lá', 'la', 'vai', 'quer', 'pediu', 'pede'])
+// Verbo falado -> nome do serviço ("trocar a tomada" -> "Troca de tomada").
+const VERBO = {
+  fazer: 'Produção de', faco: 'Produção de', construir: 'Construção de', trocar: 'Troca de', troca: 'Troca de', instalar: 'Instalação de',
+  pintar: 'Pintura de', consertar: 'Conserto de', arrumar: 'Conserto de', montar: 'Montagem de', desmontar: 'Desmontagem de',
+  limpar: 'Limpeza de', lavar: 'Lavagem de', colocar: 'Colocação de', assentar: 'Assentamento de', rebocar: 'Reboco de',
+  reformar: 'Reforma de', cortar: 'Corte de', podar: 'Poda de', ligar: 'Ligação de', passar: 'Passagem de', substituir: 'Substituição de',
+  desentupir: 'Desentupimento de', impermeabilizar: 'Impermeabilização de', demolir: 'Demolição de', retirar: 'Retirada de',
+  tirar: 'Retirada de', aplicar: 'Aplicação de', revisar: 'Revisão de', verificar: 'Verificação de', restaurar: 'Restauração de',
+  instale: 'Instalação de', instalo: 'Instalação de', troque: 'Troca de', troco: 'Troca de', pinte: 'Pintura de', pinto: 'Pintura de',
+  faca: 'Produção de', faz: 'Produção de', arrume: 'Conserto de', conserte: 'Conserto de', monte: 'Montagem de', limpe: 'Limpeza de', coloque: 'Colocação de',
+  envernizar: 'Envernizamento de', lixar: 'Lixamento de', soldar: 'Solda de', furar: 'Furação de', fixar: 'Fixação de', trocamos: 'Troca de',
+}
+const ARTIGO = new Set(['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas'])
+
 function limparDesc(ps) {
-  const lista = [...ps]
+  let lista = [...ps]
   while (lista.length && (SOBRA_INICIO.has(lista[0].chave) || SOBRA_INICIO.has(lista[0].txt.toLowerCase()))) lista.shift()
   while (lista.length && (SOBRA_FIM.has(lista.at(-1).chave) || SOBRA_FIM.has(lista.at(-1).txt.toLowerCase()) || MOEDA.has(lista.at(-1).chave))) lista.pop()
+  // "eu quero fazer uma cadeira" -> "Produção de cadeira": tira a conversa e troca o verbo pelo nome do serviço.
+  const k = lista.findIndex((p) => VERBO[p.chave])
+  if (k >= 0 && lista.slice(0, k).every((p) => CONVERSA.has(p.chave) || ARTIGO.has(p.chave)) && k + 1 < lista.length) {
+    let resto = lista.slice(k + 1)
+    while (resto.length > 1 && (ARTIGO.has(resto[0].chave) || resto[0].chave === 'de')) resto = resto.slice(1)
+    const nome = VERBO[lista[k].chave].split(' ').map((txt) => ({ txt, chave: semAcento(txt.toLowerCase()), num: null }))
+    lista = [...nome, ...resto]
+  }
   const txt = lista.map((p) => p.txt).join(' ').replace(/\s+/g, ' ').trim()
   return txt ? txt[0].toUpperCase() + txt.slice(1) : ''
 }
 
 const valorTxt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','))
 
+// Arruma jeitos comuns de falar antes de ler:
+// "cobro 350 a mão de obra" -> "mão de obra 350"; tira "né", "tipo assim" do meio da frase.
+function prepararFala(texto) {
+  return String(texto || '')
+    .replace(/\b(?:eu\s+)?(?:cobro|cobrar|vou cobrar|fica|sai)\s+((?:r\$\s*)?[\d.,]+(?:\s+(?:reais|real|conto|pila))?)\s+(?:a|de|na|pela|pra|da)\s+(m[aã]o de obra)/gi, '$2 $1')
+    .replace(/(^|[\s,])(n[eé]|tipo assim)(?=[\s,.!?]|$)/gi, '$1')
+}
+
 export function lerFala(texto) {
-  const ps = quebrar(texto)
+  const ps = quebrar(prepararFala(texto))
   const itens = []
   let atual = []
 
   const fechar = (valor, cadaUm) => {
-    const temMat = MATERIAL.test(semAcento(atual.map((p) => p.txt.toLowerCase()).join(' ')))
+    const falado = semAcento(atual.map((p) => p.txt.toLowerCase()).join(' '))
+    const temMat = MATERIAL.test(falado) || MATERIAL_INICIO.test(falado.replace(/^(e |mais |a |o |as |os |tambem |com )+/, ''))
     let qtd = 1
     let desc = atual
     if (cadaUm) {
@@ -194,4 +232,38 @@ export function ouvir({ aoTexto, aoFim, aoErro }) {
   rec.onend = () => aoFim?.(final)
   rec.start()
   return () => { try { rec.stop() } catch { /* já parou */ } }
+}
+
+// Orçamento por áudio COM IA: manda o texto falado pro servidor e recebe os itens já resumidos.
+// Se a IA não estiver ligada (ou a pessoa não tiver conta online), devolve null e o app usa lerFala().
+export async function resumirComIA({ texto, profissao }) {
+  if (!nuvemAtiva) return null
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return null
+  let r
+  try {
+    r = await fetch('/api/orcar-voz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ texto, profissao }),
+    })
+  } catch {
+    throw new Error('Sem internet para a IA. Usei o jeito simples.')
+  }
+  const corpo = await r.json().catch(() => ({}))
+  if (!r.ok) {
+    if (corpo.codigo === 'SEM_CHAVE' || corpo.codigo === 'SEM_LOGIN' || r.status === 404) return null
+    const e = new Error(corpo.erro || 'A IA não respondeu agora. Usei o jeito simples.')
+    e.codigo = corpo.codigo
+    throw e
+  }
+  const txt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','))
+  return {
+    itens: (corpo.itens || []).map((i) => ({ desc: i.desc, qtd: txt(i.qtd), valor: i.valor ? txt(i.valor) : '', tipo: i.tipo })),
+    falta: corpo.falta || '',
+    usados: corpo.usados,
+    limite: corpo.limite,
+    pro: corpo.pro,
+  }
 }

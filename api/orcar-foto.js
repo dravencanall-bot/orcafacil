@@ -4,18 +4,12 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@supabase/supabase-js'
 import { lerCorpo } from './_comum.js'
+import { custoEmDolar, comReserva } from './_ia.js'
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
 const SUPABASE_CHAVE = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY
 const MODELO = process.env.IA_MODELO || 'claude-opus-5-5'
 const MAX_FOTOS = 6
-
-// Preço da IA em dólar por 1 milhão de "pedaços de texto" (tokens): [entrada, saída].
-const PRECOS = {
-  'claude-opus-5-5': [4, 20],
-  'claude-sonnet-5-5': [2, 10],
-  'claude-haiku-5-5': [0.1, 0.5],
-}
 
 // Formato exato da resposta que pedimos para a IA.
 const FORMATO = {
@@ -57,12 +51,6 @@ Regras:
 - Se ele disser que o material é por conta do cliente, não coloque material.
 - Escreva em português do Brasil simples, sem termos técnicos difíceis.
 - Se as fotos não mostrarem um serviço que dá para orçar, responda entendeu=false, itens vazios e explique em "servico" o que faltou (ex.: "Não deu para ver a parede inteira. Tire uma foto mais de longe.").`
-
-const custoEmDolar = (usage) => {
-  const [e, s] = PRECOS[MODELO] || PRECOS['claude-opus-5-5']
-  const entrada = (usage?.input_tokens || 0) + (usage?.cache_creation_input_tokens || 0) * 1.25 + (usage?.cache_read_input_tokens || 0) * 0.1
-  return (entrada * e + (usage?.output_tokens || 0) * s) / 1e6
-}
 
 // "data:image/jpeg;base64,AAAA" -> { media_type, data }
 function lerFoto(txt) {
@@ -120,7 +108,6 @@ export default async function handler(req, res) {
   const devolver = () => banco.rpc('ia_devolver', { p_chave: chave }).then(() => {}, () => {})
 
   const ia = new Anthropic()
-  const usaReserva = /^claude-(opus-5|sonnet-5-5|fable)/.test(MODELO)
   let resposta
   try {
     resposta = await ia.beta.messages.create({
@@ -128,8 +115,7 @@ export default async function handler(req, res) {
       max_tokens: 16000,
       system: INSTRUCOES,
       output_config: { effort: 'low', format: { type: 'json_schema', schema: FORMATO } },
-      // Se o modelo principal recusar por engano, a própria Anthropic tenta de novo em outro modelo.
-      ...(usaReserva ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {}),
+      ...comReserva(MODELO),
       messages: [{
         role: 'user',
         content: [
@@ -152,7 +138,7 @@ export default async function handler(req, res) {
   let dados
   try { dados = JSON.parse(bloco?.text || '') } catch { await devolver(); return res.status(502).json({ erro: 'A IA respondeu de um jeito estranho. Tente de novo.' }) }
 
-  const custo = custoEmDolar(resposta.usage)
+  const custo = custoEmDolar(MODELO, resposta.usage)
   const reg = await banco.rpc('ia_concluir', { p_chave: chave, custo })
   if (reg.error) console.error('orcar-foto concluir', reg.error.message)
 
