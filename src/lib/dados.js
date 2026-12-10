@@ -107,6 +107,7 @@ export async function sincronizar(user) {
     localStorage.removeItem('of_aberturas_vistas')
     localStorage.removeItem('of_aprovacoes_vistas')
     localStorage.removeItem('of_calc')
+    localStorage.removeItem('of_custos')
     localStorage.removeItem('of_vitrine')
   } else if (!dono) {
     // Dados do "modo local" (antes de existir login): sobe para a conta.
@@ -136,7 +137,7 @@ export async function sincronizar(user) {
 }
 
 export function limparAparelho() {
-  ;[CHAVE_DOCS, CHAVE_PERFIL, CHAVE_DONO, 'of_catalogo', 'of_aberturas_vistas', 'of_aprovacoes_vistas', 'of_calc', 'of_calc_padrao', 'of_vitrine'].forEach((k) => localStorage.removeItem(k))
+  ;[CHAVE_DOCS, CHAVE_PERFIL, CHAVE_DONO, 'of_catalogo', 'of_aberturas_vistas', 'of_aprovacoes_vistas', 'of_calc', 'of_calc_padrao', 'of_custos', 'of_vitrine'].forEach((k) => localStorage.removeItem(k))
 }
 
 // Muda a situação e guarda quando isso aconteceu (usado no resumo do mês e na cobrança).

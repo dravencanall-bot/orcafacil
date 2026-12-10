@@ -17,6 +17,8 @@ import Cobrar from './pages/Cobrar.jsx'
 import Vitrine from './pages/Vitrine.jsx'
 import MinhaVitrine from './pages/MinhaVitrine.jsx'
 import Indicar from './pages/Indicar.jsx'
+import MeusCustos from './pages/MeusCustos.jsx'
+import Conversa from './pages/Conversa.jsx'
 import { Termos, Privacidade } from './pages/Legal.jsx'
 import AceitarTermos from './pages/AceitarTermos.jsx'
 import { aceitouTermosAtuais } from './lib/legal.js'
@@ -75,7 +77,8 @@ export default function App() {
     conteudo = pagina === 'entrar' ? <Entrar modo={a} /> : <BoasVindas />
   } else if (nuvemAtiva && !aceitouTermosAtuais(user)) {
     conteudo = <AceitarTermos />
-  } else if (pagina === 'novo') conteudo = <Editor tipo={a === 'recibo' ? 'recibo' : 'orcamento'} />
+  } else if (pagina === 'novo' && a === 'conversa') conteudo = <Editor daConversa />
+  else if (pagina === 'novo') conteudo = <Editor tipo={a === 'recibo' ? 'recibo' : 'orcamento'} />
   else if (pagina === 'editar') conteudo = <Editor id={a} />
   else if (pagina === 'copiar') conteudo = <Editor copiaDe={a} />
   else if (pagina === 'recibo-de') conteudo = <Editor deOrcamento={a} tipo="recibo" />
@@ -88,11 +91,13 @@ export default function App() {
   else if (pagina === 'cobrar') conteudo = <Cobrar />
   else if (pagina === 'vitrine') conteudo = <MinhaVitrine />
   else if (pagina === 'indicar') conteudo = <Indicar />
+  else if (pagina === 'custos') conteudo = <MeusCustos />
+  else if (pagina === 'conversa') conteudo = <Conversa />
   else conteudo = <Inicio />
 
   const logado = !nuvemAtiva || (user && !carregando && aceitouTermosAtuais(user))
   // Nas telas de preencher (com botão Salvar embaixo) o menu de baixo some.
-  const comMenu = logado && !!lerPerfil().nome && !['novo', 'editar', 'copiar', 'recibo-de', 'perfil', 'nova-senha', 'entrar', 'termos', 'privacidade', 'vitrine'].includes(pagina)
+  const comMenu = logado && !!lerPerfil().nome && !['novo', 'editar', 'copiar', 'recibo-de', 'perfil', 'nova-senha', 'entrar', 'termos', 'privacidade', 'vitrine', 'custos', 'conversa'].includes(pagina)
 
   return (
     <div className={`app ${comMenu ? 'com-menu' : ''}`}>
