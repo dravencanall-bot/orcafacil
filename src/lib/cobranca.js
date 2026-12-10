@@ -112,3 +112,21 @@ export function mensagemLembrete(doc, perfil, link) {
   const num = String(doc.numero).padStart(4, '0')
   return `Olá${nome ? ', ' + nome : ''}! Tudo bem? Conseguiu ver o orçamento nº ${num} que te mandei (${dinheiro(totais(doc).total)})?\n\n${link}\n\nSe quiser, posso ajustar alguma coisa ou já combinar a data. 😉\n\n${perfil.nome}`
 }
+
+// ── Orçamentos esquecidos ──
+// Enviados há 3+ dias, sem resposta, ainda na validade. "hoje" = não foi lembrado faz pouco.
+export const DIAS_ESQUECIDO = 3
+export function esquecidos(docs) {
+  const lista = paraCobrar(docs).lembrar.filter((c) => c.dias >= DIAS_ESQUECIDO)
+  return { lista, total: lista.reduce((s, c) => s + totais(c.doc).total, 0) }
+}
+
+// No grátis: 1 lembrete por mês na tela inicial. No Pro: quantos quiser.
+const CHAVE_LEMBRETE_GRATIS = 'of_lembrete_gratis'
+const mesAgora = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}` }
+export function lembreteGratisDisponivel() {
+  try { return localStorage.getItem(CHAVE_LEMBRETE_GRATIS) !== mesAgora() } catch { return true }
+}
+export function usarLembreteGratis() {
+  try { localStorage.setItem(CHAVE_LEMBRETE_GRATIS, mesAgora()) } catch { /* sem espaço */ }
+}

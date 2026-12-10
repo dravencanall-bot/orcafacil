@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { listarDocs, lerPerfil, salvarDoc, comStatus } from '../lib/dados.js'
 import { dinheiro, dataBR, totais } from '../lib/formato.js'
-import { resumoDoMes, mesAtual } from '../lib/resumo.js'
+import { resumoDoMes, mesAtual, nomeMes } from '../lib/resumo.js'
 import { paraCobrar } from '../lib/cobranca.js'
 import { lerCatalogo } from '../lib/catalogo.js'
 import { useAberturas } from '../lib/aberturas.js'
@@ -13,6 +13,7 @@ import BotaoInstalar from '../components/BotaoInstalar.jsx'
 import BoasVindas from './BoasVindas.jsx'
 import AvisoPlano from '../components/AvisoPlano.jsx'
 import CartaoVitrine from '../components/CartaoVitrine.jsx'
+import Esquecidos from '../components/Esquecidos.jsx'
 import Icone from '../components/Icone.jsx'
 import { soltarConfete } from '../components/Confete.jsx'
 import { nuvemAtiva } from '../lib/supabase.js'
@@ -84,7 +85,7 @@ export default function Inicio() {
 
   const visiveis = docs.filter((d) => filtro === 'todos' || (filtro === 'recibo' ? d.tipo === 'recibo' : d.tipo !== 'recibo' && d.status === filtro))
   const r = resumoDoMes(docs, mesAtual())
-  const { cobrar, lembrar, totalCobrar, atrasados, vencemHoje } = paraCobrar(docs)
+  const { cobrar, totalCobrar, atrasados, vencemHoje } = paraCobrar(docs)
 
   return (
     <section className="pagina">
@@ -101,24 +102,25 @@ export default function Inicio() {
 
       <a href="#/resumo" className="hero-mes">
         <div>
-          <span>Fechado em {new Date().toLocaleDateString('pt-BR', { month: 'long' })}</span>
+          <span>{r.fechado > 0 ? 'O OrçaFechou te ajudou a fechar' : 'Fechado'} em {nomeMes(mesAtual())}</span>
           <strong>{dinheiro(r.fechado)}</strong>
-          <small>{r.qtdFechado} serviço(s) · recebido {dinheiro(r.recebido)}</small>
+          <small>{r.qtdFechado > 0 ? `${r.qtdFechado} ${r.qtdFechado === 1 ? 'serviço' : 'serviços'} · recebido ${dinheiro(r.recebido)}` : 'Quando o cliente aprovar, o valor aparece aqui'}</small>
         </div>
         <span className="hero-link">Ver resumo {pro ? '→' : '🔒'}</span>
       </a>
 
-      {(cobrar.length > 0 || lembrar.length > 0) && (
+      {cobrar.length > 0 && (
         <a href="#/cobrar" className="cartao-cobrar surgir">
           <span className="cartao-cobrar-icone">💰</span>
           <span>
-            {cobrar.length > 0
-              ? <><strong>{dinheiro(totalCobrar)} para receber</strong><small>{atrasados > 0 ? `⚠️ ${atrasados} atrasado(s)${vencemHoje ? ` · ${vencemHoje} vence(m) hoje` : ''}` : vencemHoje > 0 ? `${vencemHoje} vence(m) hoje: toque para cobrar` : `${cobrar.length} cliente(s) aprovaram e ainda não pagaram`}</small></>
-              : <><strong>{lembrar.length} orçamento(s) sem resposta</strong><small>Mande um lembrete e feche mais</small></>}
+            <strong>{dinheiro(totalCobrar)} para receber</strong>
+            <small>{atrasados > 0 ? `⚠️ ${atrasados} atrasado(s)${vencemHoje ? ` · ${vencemHoje} vence(m) hoje` : ''}` : vencemHoje > 0 ? `${vencemHoje} vence(m) hoje: toque para cobrar` : `${cobrar.length} cliente(s) aprovaram e ainda não pagaram`}</small>
           </span>
           <Icone nome="avancar" />
         </a>
       )}
+
+      <Esquecidos docs={docs} pro={pro} mapa={mapa} aoMudar={() => setDocs(listarDocs())} />
 
       <PrimeirosPassos perfil={perfil} docs={docs} />
       <CartaoVitrine />

@@ -6,16 +6,16 @@ import PagamentoManual from '../components/PagamentoManual.jsx'
 import { RECURSOS_PRO_ATIVOS, economiaAnual } from '../lib/pro.js'
 import { dinheiro } from '../lib/formato.js'
 import { listarDocs } from '../lib/dados.js'
-import { paraCobrar } from '../lib/cobranca.js'
+import { paraCobrar, esquecidos } from '../lib/cobranca.js'
 import { FOTOS_GRATIS } from '../lib/vitrine.js'
 
 // Benefícios agrupados pelo resultado que trazem (não pela função).
 const GRUPOS = [
-  { titulo: '🤝 Feche mais orçamentos', ids: ['ilimitado', 'visto', 'catalogo'] },
+  { titulo: '🤝 Feche mais orçamentos', ids: ['ilimitado', 'esquecidos', 'visto', 'catalogo'] },
   { titulo: '⭐ Pareça uma empresa de verdade', ids: ['vitrine', 'marca'] },
   { titulo: '💸 Receba sem correr atrás', ids: ['cobrar', 'resumo'] },
 ]
-const LINKS = { cobrar: 'cobrar', visto: '', catalogo: 'catalogo', marca: 'perfil', resumo: 'resumo', vitrine: 'vitrine' }
+const LINKS = { esquecidos: '', cobrar: 'cobrar', visto: '', catalogo: 'catalogo', marca: 'perfil', resumo: 'resumo', vitrine: 'vitrine' }
 
 // '1' = cobrança automática pelo Mercado Pago (precisa do MP_ACCESS_TOKEN no servidor).
 // Qualquer outro valor = pagamento manual no Pix do dono do app, liberado no painel.
@@ -165,6 +165,8 @@ export default function Plano() {
         <tbody>
           <tr><td>Orçamentos por mês</td><td>{conta?.limite || 5}</td><td className="col-pro">Ilimitados</td></tr>
           <tr><td>Recibos, Pix no link e calculadora de lucro</td><td>✓</td><td className="col-pro">✓</td></tr>
+          <tr><td>Valor fechado no mês (tela inicial)</td><td>✓</td><td className="col-pro">✓</td></tr>
+          <tr><td>Lembrete de orçamento esquecido</td><td>1 por mês</td><td className="col-pro">Ilimitado</td></tr>
           <tr><td>Cobrança pronta no WhatsApp</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Aviso “cliente abriu”</td><td>—</td><td className="col-pro">✓</td></tr>
           <tr><td>Catálogo de serviços</td><td>3 itens</td><td className="col-pro">Ilimitado</td></tr>
@@ -229,9 +231,11 @@ function SeuMomento() {
   const docs = listarDocs()
   const { cobrar, totalCobrar } = paraCobrar(docs)
   const esperando = docs.filter((d) => d.tipo !== 'recibo' && d.status === 'enviado').length
+  const esq = esquecidos(docs)
   const linhas = []
   if (totalCobrar > 0) linhas.push(<>Você tem <strong>{dinheiro(totalCobrar)}</strong> para receber de {cobrar.length} {cobrar.length === 1 ? 'cliente' : 'clientes'}. O Pro mostra quem cobrar hoje e já monta a mensagem com seu Pix.</>)
-  if (esperando > 0) linhas.push(<>{esperando} {esperando === 1 ? 'orçamento está' : 'orçamentos estão'} esperando resposta. Com o Pro você sabe quando o cliente abriu e chama na hora certa.</>)
+  if (esq.lista.length > 0) linhas.push(<>Você tem <strong>{dinheiro(esq.total)}</strong> em {esq.lista.length === 1 ? 'orçamento esquecido' : `${esq.lista.length} orçamentos esquecidos`} (sem resposta há 3+ dias). Com o Pro você lembra todos com um toque.</>)
+  else if (esperando > 0) linhas.push(<>{esperando} {esperando === 1 ? 'orçamento está' : 'orçamentos estão'} esperando resposta. Com o Pro você sabe quando o cliente abriu e chama na hora certa.</>)
   if (!linhas.length) return null
   return (
     <div className="cartao seu-momento">
