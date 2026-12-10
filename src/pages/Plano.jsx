@@ -32,14 +32,15 @@ async function chamar(caminho, opcoes = {}) {
   return corpo
 }
 
-export default function Plano() {
+export default function Plano({ escolher }) {
   const { conta } = useConta()
   const [cobranca, setCobranca] = useState(null)
   const [erro, setErro] = useState('')
   const [gerando, setGerando] = useState('')
   const [pago, setPago] = useState(false)
   const [copiado, setCopiado] = useState(false)
-  const [manual, setManual] = useState('')
+  // #/plano/anual ou #/plano/mensal (vindo do aviso de fim de teste) já abre o Pix do plano.
+  const [manual, setManual] = useState(!AUTOMATICO && PLANOS[escolher] ? escolher : '')
   const [pedidoPendente, setPedidoPendente] = useState(false)
   const timer = useRef()
 

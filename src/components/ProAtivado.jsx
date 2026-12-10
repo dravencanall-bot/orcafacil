@@ -19,7 +19,7 @@ export default function ProAtivado() {
   const { user, conta, admin } = useConta()
   const [festa, setFesta] = useState(null)
   // Só valores simples aqui: a conta é recarregada várias vezes e isso não pode cancelar a checagem.
-  const uid = user?.id, temConta = !!conta, pro = !!conta?.pro, proAte = conta?.pro_ate || null
+  const uid = user?.id, temConta = !!conta, pro = !!conta?.pro, proAte = conta?.pro_ate || null, emTeste = conta?.ja_pagou === false
 
   useEffect(() => {
     if (!nuvemAtiva || !uid || !temConta || admin) return
@@ -38,7 +38,8 @@ export default function ProAtivado() {
         const recente = ultimo && Date.now() - new Date(ultimo.criado_em) < 3 * 86400000
         if (pedidoNovo && (visto || recente)) plano = ultimo.plano
         // Dias de Pro somados pelo dono sem pedido (ex.: renovação combinada no WhatsApp).
-        else if (visto?.ate && new Date(ate) - new Date(visto.ate) > 86400000) {
+        // (Dias de teste, como os 7 dias do 1º orçamento, não contam: têm comemoração própria.)
+        else if (!emTeste && visto?.ate && new Date(ate) - new Date(visto.ate) > 86400000) {
           plano = new Date(ate) - new Date(visto.ate) > 300 * 86400000 ? 'anual' : 'mensal'
         }
       }
@@ -51,7 +52,7 @@ export default function ProAtivado() {
       if (plano) setFesta({ plano, ate })
     })()
     return () => { cancelado = true }
-  }, [uid, temConta, pro, proAte, admin])
+  }, [uid, temConta, pro, proAte, admin, emTeste])
 
   useEffect(() => {
     if (!festa) return

@@ -945,3 +945,49 @@ main > * { animation: tela-entra .28s ease-out both; }
 .esq-mais { display: block; margin: 8px auto 0; }
 .esq-pro { margin: 10px 0 0; font-size: .85rem; color: #78350f; }
 .esq-pro a { color: #b45309; font-weight: 700; }
+
+/* ===== Funil: 1º orçamento guiado, presente de 7 dias, fim de teste, painel ===== */
+.primeiro-orc .primeiro-passo { display: inline-block; font-size: .8rem; font-weight: 700; color: var(--verde-escuro); background: #ccfbf1; padding: 4px 10px; border-radius: 99px; }
+.primeiro-orc h1 { margin-top: 10px; }
+.profissoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.profissao { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; min-height: 76px; border-radius: 14px; border: 2px solid var(--borda); background: #fff; font: inherit; font-weight: 600; font-size: .92rem; color: var(--texto); cursor: pointer; }
+.profissao span { font-size: 1.6rem; line-height: 1; }
+.profissao.ativa { border-color: var(--verde); background: #f0fdfa; box-shadow: 0 0 0 3px #ccfbf1; }
+.itens-simples { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.itens-simples li { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--borda); }
+.itens-simples li > input { font-weight: 600; }
+.itens-simples-linha { display: flex; align-items: center; gap: 6px; }
+.itens-simples-linha input { flex: 1; min-width: 0; text-align: right; font-weight: 700; }
+.itens-simples-rs, .itens-simples-qtd { color: var(--suave); font-weight: 600; }
+.tag-tipo { font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: #e0f2fe; color: #075985; white-space: nowrap; }
+.tag-tipo.material { background: #fef3c7; color: #92400e; }
+.primeiro-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
+.primeiro-total strong { font-size: 1.4rem; color: var(--verde-escuro); }
+.faixa-presente { display: flex; gap: 10px; align-items: center; background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; font-size: .95rem; }
+.faixa-presente > span:first-child { font-size: 1.6rem; }
+
+.aviso-teste { display: grid; gap: 4px; background: linear-gradient(135deg, #fffbeb, #fff7ed); border: 1px solid #fcd34d; color: #78350f; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; text-decoration: none; font-size: .92rem; }
+.aviso-teste-topo { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.aviso-teste-topo strong { font-size: 1rem; }
+.aviso-teste.acabando { border-color: #fb923c; box-shadow: 0 0 0 3px #ffedd5; }
+
+.fim-teste { gap: 10px; overflow-y: auto; }
+.fim-teste h2 { margin: 4px 0 0; font-size: 1.3rem; }
+.fim-teste .dica { margin: 0; }
+.fim-teste-valor { margin: 0; background: #f0fdf4; border-radius: 12px; padding: 10px 12px; color: #14532d; }
+.fim-teste-plano { display: grid; gap: 2px; padding: 14px; border-radius: 14px; border: 2px solid var(--borda); background: #fff; color: var(--texto); text-decoration: none; }
+.fim-teste-plano strong { font-size: 1.1rem; }
+.fim-teste-plano small { color: var(--suave); }
+.fim-teste-plano.destaque { border-color: var(--ouro, #f59e0b); background: #fffbeb; }
+.fim-teste-plano .selo { justify-self: start; background: #fef3c7; color: #92400e; margin-bottom: 4px; }
+.fim-teste-garantia { font-size: .88rem; }
+
+.funil { margin: 12px 0; }
+.funil-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.funil-topo h2 { margin: 0; }
+.funil-topo select { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--borda); background: #fff; }
+.funil-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.funil-linha { display: flex; justify-content: space-between; gap: 8px; font-size: .92rem; }
+.funil-linha small { color: var(--suave); font-weight: 500; }
+.funil-barra { height: 10px; border-radius: 99px; background: #f1f5f9; overflow: hidden; margin-top: 3px; }
+.funil-barra div { height: 100%; border-radius: 99px; background: var(--verde); }
