@@ -13,6 +13,12 @@ let estado = { carregando: nuvemAtiva, user: null, conta: null, admin: false, er
 const ouvintes = new Set()
 const mudar = (m) => { estado = { ...estado, ...m }; ouvintes.forEach((f) => f(estado)) }
 
+// Leitura fora do React (ex.: depois de mandar um orçamento).
+export const contaAtual = () => estado
+
+// Mostra a comemoração "ganhou 7 dias de Pro" (componente TesteGanhou).
+export const mostrarPresenteTeste = (ate) => mudar({ presenteTeste: ate ? { ate } : null })
+
 export function useConta() {
   const [e, setE] = useState(estado)
   useEffect(() => { ouvintes.add(setE); return () => ouvintes.delete(setE) }, [])
@@ -101,5 +107,8 @@ export async function aceitarTermos() {
 }
 
 export const ehPro = (conta) => Boolean(conta?.pro)
+// Pro de teste: tem Pro, mas nunca pagou (7 dias do 1º envio, indicação ou presente do dono).
+// "ja_pagou" só existe depois do funil.sql; antes disso, ninguém é tratado como teste.
+export const emTeste = (conta) => Boolean(conta?.pro && conta.ja_pagou === false)
 export const diasRestantes = (conta) =>
   conta?.pro_ate ? Math.ceil((new Date(conta.pro_ate) - Date.now()) / 86400000) : 0

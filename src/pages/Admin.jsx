@@ -19,6 +19,64 @@ const horaBR = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour:
 const soZap = (t) => String(t || '').replace(/\D/g, '').length >= 10
 const primeiroNome = (n) => String(n || '').trim().split(/\s+/)[0] || ''
 
+// Etapas do funil, na ordem. "abriu" = o cliente da pessoa abriu o link do orçamento.
+const ETAPAS = [
+  ['cadastros', 'Criaram conta'],
+  ['dados', 'Preencheram nome e WhatsApp'],
+  ['orcamento', 'Fizeram 1 orçamento'],
+  ['enviou', 'Mandaram pro cliente'],
+  ['teste', 'Ganharam o teste do Pro'],
+  ['abriu', 'Cliente deles abriu o link'],
+  ['pediu', 'Tocaram em "Já paguei"'],
+  ['pagou', 'Pagaram o Pro'],
+]
+
+// Onde as pessoas param: cada barra mostra quantas chegaram naquela etapa.
+function Funil() {
+  const [dias, setDias] = useState(30)
+  const [f, setF] = useState(null)
+  const [erro, setErro] = useState(false)
+  useEffect(() => {
+    supabase.rpc('admin_funil', { dias }).then((r) => { setErro(!!r.error); setF(r.error ? null : r.data) })
+  }, [dias])
+  if (erro) return <p className="dica">Para ver o funil (onde as pessoas param), rode o arquivo funil.sql no Supabase.</p>
+  if (!f) return null
+  const topo = Math.max(Number(f.cadastros) || 0, 1)
+  // A etapa com a maior queda é onde vale a pena mexer primeiro.
+  let pior = null
+  ETAPAS.forEach(([k], i) => {
+    if (!i) return
+    const antes = Number(f[ETAPAS[i - 1][0]]) || 0
+    const perda = antes - (Number(f[k]) || 0)
+    if (antes > 0 && perda > 0 && (!pior || perda > pior.perda)) pior = { perda, de: ETAPAS[i - 1][1], para: ETAPAS[i][1] }
+  })
+  return (
+    <div className="cartao funil">
+      <div className="funil-topo">
+        <h2>Funil</h2>
+        <select value={dias} onChange={(e) => setDias(Number(e.target.value))} aria-label="Período">
+          <option value={7}>Contas dos últimos 7 dias</option>
+          <option value={30}>Contas dos últimos 30 dias</option>
+          <option value={0}>Todas as contas</option>
+        </select>
+      </div>
+      <ul className="funil-lista">
+        {ETAPAS.map(([k, nome]) => {
+          const n = Number(f[k]) || 0
+          const pct = Math.round((n / topo) * 100)
+          return (
+            <li key={k}>
+              <div className="funil-linha"><span>{nome}</span><strong>{n} <small>({pct}%)</small></strong></div>
+              <div className="funil-barra"><div style={{ width: `${Math.max(pct, n ? 2 : 0)}%` }} /></div>
+            </li>
+          )
+        })}
+      </ul>
+      {pior && <p className="dica">Maior perda: <strong>{pior.perda}</strong> {pior.perda === 1 ? 'pessoa parou' : 'pessoas pararam'} entre “{pior.de}” e “{pior.para}”.</p>}
+    </div>
+  )
+}
+
 // Painel do dono do app: configurar o Pix de recebimento e liberar o Pro de quem pagou.
 export default function Admin() {
   const { admin, resumo } = useConta()
@@ -126,6 +184,7 @@ export default function Admin() {
         {resumo && <div><span>Recebido no total</span><strong>{dinheiro(resumo.receita_total)}</strong></div>}
         {ia && <div><span>IA no mês ({ia.usos_mes} usos)</span><strong>US$ {Number(ia.custo_mes).toFixed(2)}</strong></div>}
       </div>
+      <Funil />
       {!resumo && !carregando && <p className="dica">Para ver faturamento, telefone e último acesso de cada pessoa, rode o arquivo painel-v2.sql no Supabase.</p>}
 
       {liberado && (

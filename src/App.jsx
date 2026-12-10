@@ -10,6 +10,7 @@ import Plano from './pages/Plano.jsx'
 import BoasVindas from './pages/BoasVindas.jsx'
 import Admin from './pages/Admin.jsx'
 import ProAtivado from './components/ProAtivado.jsx'
+import { TesteGanhou, AvisoFimTeste } from './components/Teste.jsx'
 import Catalogo from './pages/Catalogo.jsx'
 import Resumo from './pages/Resumo.jsx'
 import Cobrar from './pages/Cobrar.jsx'
@@ -80,7 +81,7 @@ export default function App() {
   else if (pagina === 'recibo-de') conteudo = <Editor deOrcamento={a} tipo="recibo" />
   else if (pagina === 'ver') conteudo = <Ver id={a} />
   else if (pagina === 'perfil') conteudo = <Perfil voltar={b} />
-  else if (pagina === 'plano' && nuvemAtiva) conteudo = <Plano />
+  else if (pagina === 'plano' && nuvemAtiva) conteudo = <Plano escolher={a} />
   else if (pagina === 'admin' && nuvemAtiva) conteudo = <Admin />
   else if (pagina === 'catalogo') conteudo = <Catalogo />
   else if (pagina === 'resumo') conteudo = <Resumo />
@@ -118,6 +119,8 @@ export default function App() {
       <Avisos />
       <Confete />
       {nuvemAtiva && user && <ProAtivado />}
+      {nuvemAtiva && user && <TesteGanhou />}
+      {nuvemAtiva && user && <AvisoFimTeste />}
     </div>
   )
 }

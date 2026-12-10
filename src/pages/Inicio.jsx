@@ -8,6 +8,9 @@ import { useAberturas } from '../lib/aberturas.js'
 import { useAprovacoes } from '../lib/aprovacoes.js'
 import { avisar, tempoAtras } from '../lib/avisos.js'
 import { usePro } from '../lib/pro.js'
+import { ganharTesteNoEnvio, podeGanharTeste, DIAS_TESTE } from '../lib/teste.js'
+import { useConta } from '../lib/conta.js'
+import PrimeiroOrcamento from './PrimeiroOrcamento.jsx'
 import { jaInstalado } from '../lib/instalar.js'
 import BotaoInstalar from '../components/BotaoInstalar.jsx'
 import BoasVindas from './BoasVindas.jsx'
@@ -32,13 +35,13 @@ function saudacao() {
 }
 
 // Lista de primeiros passos (some quando tudo estiver feito).
-function PrimeirosPassos({ perfil, docs }) {
+function PrimeirosPassos({ perfil, docs, presente }) {
   const [fechado, setFechado] = useState(() => { try { return localStorage.getItem('of_passos_ok') === '1' } catch { return false } })
   const passos = [
     { feito: !!perfil.nome, texto: 'Preencher seus dados', href: '#/perfil' },
     { feito: !!perfil.pixChave, texto: 'Cadastrar sua chave Pix', href: '#/perfil' },
     { feito: docs.some((d) => d.tipo !== 'recibo'), texto: 'Fazer o primeiro orçamento', href: '#/novo' },
-    { feito: docs.some((d) => d.status && d.status !== 'rascunho'), texto: 'Mandar no WhatsApp (pode ser pra você mesmo)', href: docs[0] ? `#/ver/${docs[0].id}` : '#/novo' },
+    { feito: docs.some((d) => d.status && d.status !== 'rascunho'), texto: presente ? `Mandar no WhatsApp e ganhar ${DIAS_TESTE} dias de Pro 🎁` : 'Mandar no WhatsApp (pode ser pra você mesmo)', href: docs[0] ? `#/ver/${docs[0].id}` : '#/novo' },
     { feito: lerCatalogo().length > 0, texto: 'Salvar um serviço no catálogo', href: '#/catalogo' },
     { feito: jaInstalado(), texto: 'Instalar o app no celular', href: null },
   ]
@@ -67,6 +70,7 @@ function PrimeirosPassos({ perfil, docs }) {
 export default function Inicio() {
   const perfil = lerPerfil()
   const pro = usePro()
+  const { conta } = useConta()
   const [docs, setDocs] = useState(listarDocs())
   const [filtro, setFiltro] = useState('todos')
   const { mapa } = useAberturas()
@@ -74,10 +78,13 @@ export default function Inicio() {
   // Quando um cliente aprova pelo link, a lista se atualiza sozinha.
   useEffect(() => { if (versao) setDocs(listarDocs()) }, [versao])
 
-  if (!perfil.nome) return <BoasVindas logado />
+  if (!perfil.nome) return nuvemAtiva ? <PrimeiroOrcamento /> : <BoasVindas logado />
 
   const mudarStatus = async (d, status) => {
-    try { await salvarDoc(comStatus(d, status)) } catch (e) { avisar(e.message, { tipo: 'erro' }) }
+    try {
+      await salvarDoc(comStatus(d, status))
+      if (d.tipo !== 'recibo' && status !== 'rascunho') ganharTesteNoEnvio()
+    } catch (e) { avisar(e.message, { tipo: 'erro' }) }
     if (status === 'pago') { soltarConfete(); avisar(`💸 ${dinheiro(totais(d).total)} no bolso!`) }
     if (status === 'aprovado') avisar('Fechou! 🤝', { acao: { texto: 'Cobrar depois', href: '#/cobrar' } })
     setDocs(listarDocs())
@@ -122,7 +129,7 @@ export default function Inicio() {
 
       <Esquecidos docs={docs} pro={pro} mapa={mapa} aoMudar={() => setDocs(listarDocs())} />
 
-      <PrimeirosPassos perfil={perfil} docs={docs} />
+      <PrimeirosPassos perfil={perfil} docs={docs} presente={podeGanharTeste(conta)} />
       <CartaoVitrine />
       {nuvemAtiva && docs.length > 0 && (
         <a href="#/indicar" className="cartao-indicar surgir">

@@ -13,6 +13,7 @@ import { dinheiro, totais, linkWhatsApp, dataBR } from '../lib/formato.js'
 import { ir } from '../lib/navegar.js'
 import { tipoFinal } from '../lib/pix.js'
 import { useConta } from '../lib/conta.js'
+import { ganharTesteNoEnvio, podeGanharTeste, DIAS_TESTE } from '../lib/teste.js'
 
 export default function Ver({ id }) {
   const [doc, setDoc] = useState(() => pegarDoc(id))
@@ -44,15 +45,17 @@ export default function Ver({ id }) {
   const mudarStatus = (status) => {
     const novo = comStatus(doc, status)
     setDoc(novo)
-    salvarDoc(novo).catch((e) => setAviso(e.message))
+    salvarDoc(novo).then(() => { if (!recibo && status !== 'rascunho') ganharTesteNoEnvio() }).catch((e) => setAviso(e.message))
     if (status === 'pago') { soltarConfete(); avisar(`💸 ${dinheiro(falta)} no bolso!`) }
     if (status === 'aprovado') avisar('Fechou! 🤝 Agora é só receber.')
   }
 
   const enviar = () => {
-    if (!recibo && (doc.status || 'rascunho') === 'rascunho') mudarStatus('enviado')
+    // Abre o WhatsApp primeiro (o navegador bloqueia se abrir depois de esperar o servidor).
     window.open(linkWhatsApp(doc.cliente?.telefone, texto), '_blank')
+    if (!recibo && (doc.status || 'rascunho') === 'rascunho') mudarStatus('enviado')
   }
+  const presente = !recibo && (doc.status || 'rascunho') === 'rascunho' && podeGanharTeste(conta)
 
   const cobrar = () => {
     if (!pro) { location.hash = '/plano'; return }
@@ -64,6 +67,8 @@ export default function Ver({ id }) {
 
   const copiarLink = async () => {
     try { await navigator.clipboard.writeText(link); avisar('Link copiado!') } catch { setAviso(link) }
+    // Copiou o link pra mandar: conta como enviado.
+    if (!recibo && (doc.status || 'rascunho') === 'rascunho') mudarStatus('enviado')
   }
 
   const apagar = () => {
@@ -74,6 +79,12 @@ export default function Ver({ id }) {
   return (
     <section className="pagina">
       <div className="acoes nao-imprimir">
+        {presente && (
+          <div className="faixa-presente surgir">
+            <span aria-hidden="true">🎁</span>
+            <span><strong>Mande pro cliente e ganhe {DIAS_TESTE} dias de Pro grátis.</strong> Sem cartão, sem cobrança. Pra testar, pode mandar pro seu próprio WhatsApp.</span>
+          </div>
+        )}
         {!recibo && doc.aprovadoCliente?.em && (
           <div className="faixa-visto aprovado">
             <span className="olhinho">✅</span>
