@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ErroLimite, listarDocs, pegarDoc, salvarDoc, novoId, proximoNumero, servicosUsados, ultimoValor, lerPerfil } from '../lib/dados.js'
+import { ErroLimite, listarDocs, pegarDoc, salvarDoc, novoId, proximoNumero, servicosUsados, ultimoValor, lerPerfil, salvarPerfil } from '../lib/dados.js'
+import { reduzirImagem } from '../lib/imagem.js'
 import { dinheiro, hojeISO, totais, lerNumero } from '../lib/formato.js'
 import { ir } from '../lib/navegar.js'
 import { atualizarConta } from '../lib/conta.js'
@@ -263,6 +264,18 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
   const [espiar, setEspiar] = useState(null)
   const estiloAtual = estiloFinal(doc.estilo || perfil.estilo, pro)
   const corAtual = doc.cor || perfil.cor || CORES[0]
+  // Logo: dá pra colocar aqui mesmo, sem sair do orçamento (fica salva em Meus dados).
+  const [enviandoLogo, setEnviandoLogo] = useState(false)
+  const trocarLogo = async (arquivo) => {
+    if (!arquivo) return
+    setEnviandoLogo(true)
+    try {
+      await salvarPerfil({ ...lerPerfil(), logo: await reduzirImagem(arquivo) })
+      avisar('Logo salva! Vai em todos os seus orçamentos.')
+      refazer((n) => n + 1)
+    } catch (e) { avisar(e.message, { tipo: 'erro' }) }
+    setEnviandoLogo(false)
+  }
   const escolherEstilo = (e) => {
     if (e.pro && !pro) { setEspiar(e.id); return }
     setEspiar(null); set('estilo', e.id)
@@ -437,6 +450,19 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
   const parteVisual = (
     <fieldset key="visual" className="parte-visual">
       {!passos && <legend>🎨 Visual {recibo ? 'do recibo' : 'do orçamento'}</legend>}
+      <div className="logo-atalho">
+        {pro && perfil.logo ? <img src={perfil.logo} alt="Sua logo" /> : <span className="logo-atalho-vazia">🏢</span>}
+        <div>
+          <strong>Sua logo</strong>
+          <small>{pro ? (perfil.logo ? 'Aparece no topo do orçamento.' : 'Coloque a logo da sua empresa no topo.') : 'Logo da sua empresa no topo: recurso do Pro.'}</small>
+        </div>
+        {pro ? (
+          <label className="botao botao-arquivo">
+            {enviandoLogo ? 'Salvando...' : perfil.logo ? 'Trocar' : '📷 Colocar'}
+            <input type="file" accept="image/*" disabled={enviandoLogo} onChange={(e) => trocarLogo(e.target.files[0])} />
+          </label>
+        ) : <a className="botao" href="#/plano">🔒 Ver Pro</a>}
+      </div>
       <span className="rotulo-campo">Modelo da folha</span>
       <div className="estilos estilos-grade">
         {LISTA_ESTILOS.map((e) => {
@@ -467,7 +493,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
       <div className="previa-final">
         <Documento doc={{ ...doc, itens: doc.itens.filter(preenchido) }} perfil={perfil} pro={pro} marca={!pro} espiar={espiar} />
       </div>
-      {pro ? <p className="dica">Logo, frase no rodapé e qualquer cor: em <a href="#/perfil">Meus dados</a>.</p>
+      {pro ? <p className="dica">Frase no rodapé e qualquer cor: em <a href="#/perfil">Meus dados</a>.</p>
         : <p className="dica">Com o Pro: sua logo, mais 3 modelos e sem a marca OrçaFechou.</p>}
     </fieldset>
   )
