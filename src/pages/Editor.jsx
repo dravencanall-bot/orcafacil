@@ -19,6 +19,8 @@ import CampoQtd from '../components/CampoQtd.jsx'
 import CampoCep from '../components/CampoCep.jsx'
 import Documento from '../components/Documento.jsx'
 import Cadeado from '../components/Cadeado.jsx'
+import Contrato from '../components/Contrato.jsx'
+import { CANCELAMENTOS } from '../lib/contrato.js'
 import { montarEndereco } from '../lib/cep.js'
 import { LISTA_ESTILOS, CORES, estiloFinal } from '../lib/estilos.js'
 import { enviarNota, apagarNota } from '../lib/nota.js'
@@ -43,6 +45,8 @@ function docNovo(tipo) {
     garantia: ultimo?.garantia || '', prazo: '', obs: '', status: 'rascunho',
     // O visual escolhido no último orçamento vira o padrão do próximo.
     ...(ultimo?.estilo ? { estilo: ultimo.estilo } : {}), ...(ultimo?.cor ? { cor: ultimo.cor } : {}),
+    // Quem mandou contrato no último orçamento, manda de novo (dá pra desligar no passo "Condições").
+    ...(ultimo?.contrato?.ligado ? { contrato: { ligado: true, cancelamento: ultimo.contrato.cancelamento } } : {}),
   }
 }
 
@@ -64,6 +68,38 @@ function Rapidos({ opcoes, valor, escolher, sufixo = '' }) {
   )
 }
 
+// "Mandar contrato junto": liga e escolhe o que acontece se o cliente desistir. Recurso do Pro.
+function ParteContrato({ doc, set, pro }) {
+  const [ver, setVer] = useState(false)
+  const ligado = Boolean(doc.contrato?.ligado)
+  const mudar = (m) => set('contrato', { cancelamento: 'feito', ...doc.contrato, ...m })
+  const aceito = doc.aprovadoCliente?.em
+  return (
+    <div className={`parte-contrato ${ligado && pro ? 'ligado' : ''}`}>
+      <label className="interruptor">
+        <input type="checkbox" checked={ligado && pro} disabled={!pro} onChange={(e) => mudar({ ligado: e.target.checked })} />
+        <span><strong>📝 Mandar contrato junto</strong> {!pro && <span className="selo-pro pequeno">PRO</span>}<small>O app monta o contrato com os dados do orçamento. O cliente aceita pelo link, junto com "Aprovar".</small></span>
+      </label>
+      {!pro && <Cadeado compacto recurso="contrato" titulo="Contrato junto com o orçamento é do Pro" />}
+      {ligado && pro && (
+        <>
+          <span className="rotulo-campo">Se o cliente desistir depois de aprovar:</span>
+          <div className="rapidos">
+            {CANCELAMENTOS.map((c) => (
+              <button type="button" key={c.id} className={`chip ${(doc.contrato.cancelamento || 'feito') === c.id ? 'ativo' : ''}`} onClick={() => mudar({ cancelamento: c.id })}>{c.nome}</button>
+            ))}
+          </div>
+          <p className="dica">{(CANCELAMENTOS.find((c) => c.id === doc.contrato.cancelamento) || CANCELAMENTOS[0]).texto}</p>
+          {aceito && <p className="aviso">O cliente já aceitou este contrato. Se mudar algo agora, vale a cópia que ele aceitou (fica guardada).</p>}
+          <button type="button" className="botao-link-simples" onClick={() => setVer(!ver)}>{ver ? 'Esconder o contrato' : 'Ver como fica o contrato'}</button>
+          {ver && <div className="previa-final"><Contrato doc={{ ...doc, itens: doc.itens.filter(preenchido) }} perfil={lerPerfil()} /></div>}
+          <p className="dica pequena">É um modelo simples e genérico, feito pra deixar tudo combinado por escrito. Não substitui um advogado: pra obra grande, vale mostrar pra um.</p>
+        </>
+      )}
+    </div>
+  )
+}
+
 const PASSOS = [
   { id: 'cliente', curto: 'Cliente', titulo: 'Pra quem é?' },
   { id: 'itens', curto: 'Serviços', titulo: 'O que você vai fazer?' },
@@ -80,7 +116,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     if (id) return pegarDoc(id) || docNovo(tipo)
     if (copiaDe) {
       const o = pegarDoc(copiaDe)
-      if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '', estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor }
+      if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '', estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, contrato: o.contrato ? { ligado: o.contrato.ligado, cancelamento: o.contrato.cancelamento } : undefined }
     }
     if (daConversa) {
       // Veio do chat "Fala que eu monto": cliente, itens, prazo e o preço escolhido já vêm prontos.
@@ -385,6 +421,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
       </div>
       {!passos && !recibo && <label>Validade (dias)<input value={doc.validadeDias} onChange={(e) => set('validadeDias', e.target.value)} inputMode="numeric" /></label>}
       <label>Observações<textarea value={doc.obs} onChange={(e) => set('obs', e.target.value)} rows="3" placeholder={recibo ? '' : 'Ex.: Ponto elétrico por conta do cliente.'} /></label>
+      {!recibo && <ParteContrato doc={doc} set={set} pro={pro} />}
       {temFornecedor && (
         <label className="interruptor">
           <input type="checkbox" checked={doc.mostrarFornecedor !== false} onChange={(e) => set('mostrarFornecedor', e.target.checked)} />

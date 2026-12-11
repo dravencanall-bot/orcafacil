@@ -14,6 +14,8 @@ import { ir } from '../lib/navegar.js'
 import { tipoFinal } from '../lib/pix.js'
 import { useConta } from '../lib/conta.js'
 import { ganharTesteNoEnvio, podeGanharTeste, DIAS_TESTE } from '../lib/teste.js'
+import Contrato from '../components/Contrato.jsx'
+import { contratoLigado, meuAceite } from '../lib/contrato.js'
 
 export default function Ver({ id }) {
   const [doc, setDoc] = useState(() => pegarDoc(id))
@@ -27,6 +29,11 @@ export default function Ver({ id }) {
   const { versao, mapa: aprovadas } = useAprovacoes()
   useEffect(() => { if (versao) setDoc(pegarDoc(id)) }, [id, versao])
   useEffect(() => { if (aprovadas[id]) marcarAprovacaoVista(id) }, [id, aprovadas])
+  // Contrato aceito: busca nome, CPF e a cópia do orçamento do jeito que o cliente aceitou.
+  const [aceite, setAceite] = useState(null)
+  const comContrato = contratoLigado(doc)
+  const aprovadoEm = doc?.aprovadoCliente?.em
+  useEffect(() => { if (comContrato && aprovadoEm) meuAceite(id).then(setAceite) }, [id, comContrato, aprovadoEm])
 
   if (!doc) return <p className="vazio">Documento não encontrado. <a href="#/">Voltar</a></p>
 
@@ -133,6 +140,16 @@ export default function Ver({ id }) {
       </div>
 
       <Documento doc={doc} perfil={perfil} marca={!conta?.pro} pro={pro} />
+      {comContrato && (pro || aceite) && (
+        <>
+          <p className="contrato-nota nao-imprimir">
+            📝 <strong>Contrato junto.</strong> {aceite?.em ? 'O cliente aceitou pelo link. É esta a versão que vale:' : 'O cliente lê e aceita pelo link, ao aprovar o orçamento.'}
+          </p>
+          {aceite?.contrato?.doc
+            ? <Contrato doc={{ ...aceite.contrato.doc, numero: aceite.contrato.doc.numero ?? doc.numero }} perfil={{ ...perfil, ...aceite.contrato.perfil }} aceite={aceite} />
+            : <Contrato doc={doc} perfil={perfil} aceite={aceite} />}
+        </>
+      )}
       {!recibo && <PixBox perfil={perfil} valor={doc.status === 'aprovado' ? falta : total} identificador={`ORC${doc.numero}`} />}
 
       <button className="botao-perigo nao-imprimir" onClick={apagar}>Apagar {nomeTipo}</button>
