@@ -16,22 +16,9 @@ import { FORMAS, linkSeguro, aceitaCartao } from '../lib/pagamento.js'
 
 const EXEMPLO_DOC = { ...EXEMPLO.doc, data: hojeISO(), itens: EXEMPLO.doc.itens.slice(0, 2), obs: '', garantia: '', prazo: '', pagamento: '' }
 
+import { reduzirImagem } from '../lib/imagem.js'
+
 const NOMES_TIPO = { cpf: 'CPF/CNPJ', celular: 'Celular', email: 'E-mail', aleatoria: 'Chave aleatória' }
-
-function reduzirImagem(arquivo, tamanho = 240) {
-  return new Promise((ok) => {
-    const img = new Image()
-    img.onload = () => {
-      const escala = Math.min(1, tamanho / Math.max(img.width, img.height))
-      const c = document.createElement('canvas')
-      c.width = Math.round(img.width * escala); c.height = Math.round(img.height * escala)
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
-      ok(c.toDataURL('image/png'))
-    }
-    img.src = URL.createObjectURL(arquivo)
-  })
-}
-
 
 export default function Perfil({ voltar }) {
   const [p, setP] = useState(lerPerfil())
@@ -102,6 +89,17 @@ export default function Perfil({ voltar }) {
 
       <fieldset className={pro ? '' : 'fieldset-pro'}>
         <legend>🎨 Sua marca no orçamento {!pro && <span className="selo-pro pequeno">PRO</span>}</legend>
+        {pro && (
+          <div className="logo-campo">
+            <span className="rotulo-campo">Sua logo (foto)</span>
+            {p.logo && <div className="logo-previa"><img src={p.logo} alt="Sua logo" /><button type="button" className="botao" onClick={() => set('logo', '')}>Tirar logo</button></div>}
+            <label className="botao botao-arquivo">
+              📷 {p.logo ? 'Trocar a logo' : 'Escolher foto da logo'}
+              <input type="file" accept="image/*" onChange={async (e) => e.target.files[0] && set('logo', await reduzirImagem(e.target.files[0]))} />
+            </label>
+            <p className="dica">Depois de escolher, toque em Salvar lá embaixo.</p>
+          </div>
+        )}
         <div className="cores">
           <span>Cor</span>
           {CORES.map((c) => (
@@ -113,10 +111,6 @@ export default function Perfil({ voltar }) {
         </div>
         {pro ? (
           <>
-            <label>Logo
-              <input type="file" accept="image/*" onChange={async (e) => e.target.files[0] && set('logo', await reduzirImagem(e.target.files[0]))} />
-            </label>
-            {p.logo && <div className="logo-previa"><img src={p.logo} alt="Sua logo" /><button type="button" className="botao" onClick={() => set('logo', '')}>Tirar logo</button></div>}
             <span className="rotulo-campo">Modelo padrão da folha (dá pra trocar em cada orçamento)</span>
             <div className="estilos estilos-grade">
               {LISTA_ESTILOS.map((e) => (
