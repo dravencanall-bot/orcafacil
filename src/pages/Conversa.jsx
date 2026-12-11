@@ -10,6 +10,10 @@ import Icone from '../components/Icone.jsx'
 import { ir } from '../lib/navegar.js'
 
 const CHAVE = 'of_chat'
+const EXEMPLOS = [
+  'pintar a sala e o quarto, tinta 400, leva 2 dias, fica a 15 km',
+  'trocar 3 tomadas a 50 cada, umas 2 horas, pra dona Maria',
+]
 const OLA = {
   de: 'app',
   txt: 'Oi! Me conta o serviço do seu jeito, como se fosse um áudio: o que vai fazer, o material, quanto tempo leva e onde é. Pode falar 🎤 ou escrever.',
@@ -133,12 +137,39 @@ export default function Conversa() {
     <section className="pagina conversa">
       <div className="conversa-cabeca">
         <a href="#/" className="botao-redondo" aria-label="Voltar"><Icone nome="voltar" /></a>
-        <div><h1>💬 Fala que eu monto</h1><small>Conte o serviço e o app monta o orçamento</small></div>
+        <div><h1>Fala que eu monto</h1><small>Você fala, o app monta o orçamento</small></div>
         {msgs.length > 1 && <button type="button" className="botao-link-simples" onClick={recomecar}>Começar de novo</button>}
       </div>
 
+      {msgs.length === 1 && !pensando && (
+        <div className="falar-intro surgir">
+          {temVoz ? (
+            <button type="button" className={`falar-intro-mic ${ouvindo ? 'ouvindo' : ''}`} onClick={mic} aria-label={ouvindo ? 'Parar de ouvir' : 'Começar a falar'}>
+              <Icone nome="microfone" tamanho={56} />
+            </button>
+          ) : (
+            <span className="falar-intro-mic" aria-hidden="true"><Icone nome="microfone" tamanho={56} /></span>
+          )}
+          <strong>{ouvindo ? 'Pode falar... toque de novo quando terminar' : temVoz ? 'Toque e fale o serviço' : 'Toque na caixa embaixo e use o 🎤 do teclado'}</strong>
+          {ouvindo && (texto || parcial) && <p className="falar-intro-ouvido">“{`${texto} ${parcial}`.trim()}”</p>}
+          {!ouvindo && (
+            <>
+              <ol className="falar-passos">
+                <li><b>Fale</b> o que vai fazer, o material, quanto tempo leva e onde é</li>
+                <li><b>Confira</b> o orçamento e escolha o preço</li>
+                <li><b>Mande</b> pro cliente no WhatsApp</li>
+              </ol>
+              <span className="rotulo-escolha">Ou toque num exemplo pra ver como funciona:</span>
+              <div className="falar-exemplos">
+                {EXEMPLOS.map((e) => <button type="button" key={e} className="chip" onClick={() => enviar(e)}>“{e}”</button>)}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="conversa-msgs">
-        {msgs.map((m, k) => (
+        {msgs.slice(1).map((m, k) => (
           <div key={k} className={`balao ${m.de}`}>
             {m.txt}
             {m.exemplo && <small>{m.exemplo}</small>}
@@ -206,7 +237,7 @@ export default function Conversa() {
             </button>
           )}
           <input value={ouvindo && parcial ? `${texto} ${parcial}`.trim() : texto} onChange={(e) => setTexto(e.target.value)} readOnly={ouvindo}
-            placeholder={ouvindo ? 'Ouvindo... toque no microfone pra parar' : 'Escreva ou toque no microfone'} aria-label="Sua mensagem" />
+            placeholder={ouvindo ? 'Ouvindo... toque no microfone pra parar' : 'Ou escreva aqui'} aria-label="Sua mensagem" />
           <button type="submit" className="conversa-enviar" disabled={!texto.trim() || pensando || ouvindo} aria-label="Enviar"><Icone nome="avancar" /></button>
         </form>
       </div>, document.body)}

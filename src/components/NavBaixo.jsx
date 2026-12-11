@@ -15,17 +15,21 @@ export default function NavBaixo({ pagina }) {
       {menu && (
         <div className="menu-novo-fundo" onClick={() => setMenu(false)}>
           <div className="menu-novo" onClick={(e) => e.stopPropagation()}>
-            <a href="#/novo" className="menu-novo-opcao" onClick={() => setMenu(false)}>
-              <span className="menu-novo-icone verde"><Icone nome="orcamento" tamanho={26} /></span>
-              <span><strong>Novo orçamento</strong><small>Para o cliente aprovar e pagar</small></span>
-            </a>
             <a href="#/conversa" className="menu-novo-opcao" onClick={() => setMenu(false)}>
               <span className="menu-novo-icone roxo"><Icone nome="microfone" tamanho={26} /></span>
               <span><strong>Fala que eu monto</strong><small>Conte o serviço e o app faz o orçamento</small></span>
             </a>
+            <a href="#/novo" className="menu-novo-opcao" onClick={() => setMenu(false)}>
+              <span className="menu-novo-icone verde"><Icone nome="orcamento" tamanho={26} /></span>
+              <span><strong>Digitar orçamento</strong><small>Preencher campo por campo</small></span>
+            </a>
             <a href="#/novo/recibo" className="menu-novo-opcao" onClick={() => setMenu(false)}>
               <span className="menu-novo-icone azul"><Icone nome="recibo" tamanho={26} /></span>
               <span><strong>Novo recibo</strong><small>Comprovante de que você recebeu</small></span>
+            </a>
+            <a href="#/catalogo" className="menu-novo-opcao" onClick={() => setMenu(false)}>
+              <span className="menu-novo-icone laranja"><Icone nome="catalogo" tamanho={26} /></span>
+              <span><strong>Meus serviços</strong><small>Seus preços salvos (catálogo)</small></span>
             </a>
           </div>
         </div>
@@ -39,7 +43,7 @@ export default function NavBaixo({ pagina }) {
         <button className={`nav-mais ${menu ? 'aberto' : ''}`} onClick={() => setMenu(!menu)} aria-label="Criar novo" aria-expanded={menu}>
           <Icone nome="mais" tamanho={30} />
         </button>
-        <a href="#/catalogo" className={ativo(['catalogo'])}><Icone nome="catalogo" /><span>Catálogo</span></a>
+        <a href="#/conversa" className={`nav-falar ${ativo(['conversa'])}`}><span className="nav-falar-icone"><Icone nome="microfone" /></span><span>Falar</span></a>
         <a href="#/resumo" className={ativo(['resumo'])}><Icone nome="resumo" /><span>Resumo</span></a>
       </nav>
     </>
