@@ -18,8 +18,12 @@ import AvisoPlano from '../components/AvisoPlano.jsx'
 import CartaoVitrine from '../components/CartaoVitrine.jsx'
 import Esquecidos from '../components/Esquecidos.jsx'
 import Icone from '../components/Icone.jsx'
+import { lerCustos } from '../lib/custos.js'
+
 import { soltarConfete } from '../components/Confete.jsx'
 import { nuvemAtiva } from '../lib/supabase.js'
+
+const custosFeitos = () => lerCustos().feito === true
 
 export const STATUS = {
   rascunho: 'Rascunho', enviado: 'Enviado', aprovado: 'Aprovado', pago: 'Pago', recusado: 'Recusado',
@@ -143,6 +147,18 @@ export default function Inicio() {
         <a className="botao principal grande brilho" href="#/novo"><Icone nome="mais" /> Novo orçamento</a>
         <a className="botao grande" href="#/novo/recibo"><Icone nome="recibo" /> Recibo</a>
       </div>
+      <a href="#/conversa" className="cartao-conversa">
+        <span className="cartao-conversa-icone"><Icone nome="microfone" tamanho={24} /></span>
+        <span><strong>Fala que eu monto</strong><small>Conte o serviço como num áudio e o app faz o orçamento</small></span>
+        <Icone nome="avancar" />
+      </a>
+      {!custosFeitos() && (
+        <a href="#/custos" className="cartao-custos surgir">
+          <span aria-hidden="true">🧮</span>
+          <span><strong>Quanto vale a sua hora?</strong><small>Preencha seus custos uma vez e o app mostra o preço mínimo, o bom e o máximo em todo orçamento</small></span>
+          <Icone nome="avancar" />
+        </a>
+      )}
 
       {docs.length > 0 && (
         <div className="filtros">
