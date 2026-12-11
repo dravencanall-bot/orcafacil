@@ -9,7 +9,8 @@ import FolhaCatalogo from '../components/FolhaCatalogo.jsx'
 import FolhaVoz from '../components/FolhaVoz.jsx'
 import FolhaFoto from '../components/FolhaFoto.jsx'
 import FolhaCalculo from '../components/FolhaCalculo.jsx'
-import { aplicarPreco, calcular, lerCalc } from '../lib/calculo.js'
+import { aplicarPreco, calcular, guardarCalc, lerCalc } from '../lib/calculo.js'
+import { lerRascunho } from '../lib/conversa.js'
 import { usePro, economiaAnual } from '../lib/pro.js'
 import { PLANOS } from '../lib/supabase.js'
 import Icone from '../components/Icone.jsx'
@@ -109,13 +110,24 @@ const PASSOS = [
 const lerModo = () => { try { return localStorage.getItem('of_editor_modo') || 'passos' } catch { return 'passos' } }
 const gravarModo = (m) => { try { localStorage.setItem('of_editor_modo', m) } catch { /* */ } }
 
-export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe }) {
+export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, daConversa }) {
   const [sugestoes] = useState(servicosUsados)
   const [doc, setDoc] = useState(() => {
     if (id) return pegarDoc(id) || docNovo(tipo)
     if (copiaDe) {
       const o = pegarDoc(copiaDe)
       if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '', estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, contrato: o.contrato ? { ligado: o.contrato.ligado, cancelamento: o.contrato.cancelamento } : undefined }
+    }
+    if (daConversa) {
+      // Veio do chat "Fala que eu monto": cliente, itens, prazo e o preço escolhido já vêm prontos.
+      const r = lerRascunho()
+      if (r) {
+        let d = { ...docNovo('orcamento'), cliente: { nome: r.cliente || '', telefone: '', endereco: '' }, prazo: r.prazo || '',
+          itens: r.itens?.length ? r.itens : [itemVazio()] }
+        if (r.preco > 0) { try { d = aplicarPreco(d, r.preco) } catch { /* materiais já passam do preço: fica como está */ } }
+        if (r.servico) guardarCalc(d.id, r.servico)
+        return d
+      }
     }
     if (deOrcamento) {
       const o = pegarDoc(deOrcamento)
@@ -135,7 +147,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
   const nomeTipo = recibo ? 'recibo' : 'orçamento'
 
   // Passo a passo (novo documento) ou tudo numa tela (editar, ou se a pessoa preferir).
-  const podePassos = !id && !deOrcamento
+  const podePassos = !id && !deOrcamento && !daConversa
   const [modo, setModo] = useState(() => (podePassos ? lerModo() : 'tudo'))
   const passos = podePassos && modo === 'passos'
   const [passo, setPasso] = useState(0)
@@ -350,8 +362,10 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
       <span>Total {recibo ? 'do recibo' : 'do orçamento'}</span>
       <strong>{dinheiro(total)}</strong>
       {contaLucro?.atual && (
-        <button type="button" className={`lucro-privado link ${contaLucro.atual.sobra < 0 ? 'ruim' : ''}`} onClick={() => setCalc(true)}>
-          🔒 {contaLucro.atual.sobra < 0 ? 'Não paga seus gastos' : 'Lucro + reserva'}: <b>{dinheiro(contaLucro.atual.sobra)}</b> · só você vê
+        <button type="button" className={`lucro-privado link ${contaLucro.atual.preco < contaLucro.minimo ? 'ruim' : ''}`} onClick={() => setCalc(true)}>
+          🔒 {contaLucro.atual.preco < contaLucro.minimo
+            ? <>Abaixo do mínimo ({dinheiro(contaLucro.minimo)}): <b>prejuízo</b></>
+            : <>Lucro: <b>{dinheiro(contaLucro.atual.sobra)}</b> ({Math.round(contaLucro.atual.pct)}%)</>} · só você vê
         </button>
       )}
     </div>
@@ -376,7 +390,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe })
       {!recibo && (
         <button type="button" className="botao-catalogo botao-calc" onClick={() => setCalc(true)}>
           <span className="botao-catalogo-icone"><Icone nome="calculadora" /></span>
-          <span><strong>Não sabe quanto cobrar?</strong><small>Coloque seus gastos e veja o preço certo, quanto sobra e quanto guardar</small></span>
+          <span><strong>Quanto cobrar?</strong><small>Veja o preço mínimo (sem prejuízo), o bom e o máximo, pelos seus custos</small></span>
         </button>
       )}
     </div>

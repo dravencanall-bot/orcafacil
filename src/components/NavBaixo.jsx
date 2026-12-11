@@ -19,6 +19,10 @@ export default function NavBaixo({ pagina }) {
               <span className="menu-novo-icone verde"><Icone nome="orcamento" tamanho={26} /></span>
               <span><strong>Novo orçamento</strong><small>Para o cliente aprovar e pagar</small></span>
             </a>
+            <a href="#/conversa" className="menu-novo-opcao" onClick={() => setMenu(false)}>
+              <span className="menu-novo-icone roxo"><Icone nome="microfone" tamanho={26} /></span>
+              <span><strong>Fala que eu monto</strong><small>Conte o serviço e o app faz o orçamento</small></span>
+            </a>
             <a href="#/novo/recibo" className="menu-novo-opcao" onClick={() => setMenu(false)}>
               <span className="menu-novo-icone azul"><Icone nome="recibo" tamanho={26} /></span>
               <span><strong>Novo recibo</strong><small>Comprovante de que você recebeu</small></span>
