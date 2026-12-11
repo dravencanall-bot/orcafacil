@@ -1128,3 +1128,29 @@ main > * { animation: tela-entra .28s ease-out both; }
 .conversa-mic.ouvindo { background: #dc2626; animation: pulsar 1.2s infinite; }
 .conversa-enviar:disabled { background: #cbd5e1; }
 @keyframes pulsar { 50% { box-shadow: 0 0 0 10px rgba(220,38,38,.15); } }
+
+/* ---------- "Fala que eu monto" em destaque ---------- */
+.hero-falar { display: grid; justify-items: center; text-align: center; gap: 6px; margin: 12px 0; padding: 22px 18px 18px; border-radius: 22px; text-decoration: none; color: #fff;
+  background: radial-gradient(circle at 20% 0%, #a78bfa 0, transparent 55%), linear-gradient(135deg, #7c3aed, #5b21b6); box-shadow: 0 10px 28px rgba(91,33,182,.35); }
+.hero-falar strong { font-size: 1.5rem; letter-spacing: -.01em; }
+.hero-falar small { font-size: .98rem; opacity: .92; max-width: 340px; line-height: 1.35; }
+.hero-falar-mic { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #6d28d9; margin-bottom: 4px;
+  box-shadow: 0 0 0 10px rgba(255,255,255,.18), 0 0 0 20px rgba(255,255,255,.08); animation: respirar 2.4s ease-in-out infinite; }
+.hero-falar-botao { margin-top: 8px; background: #fbbf24; color: #3b0764; font-weight: 800; font-size: 1.05rem; padding: 12px 22px; border-radius: 99px; }
+@keyframes respirar { 50% { box-shadow: 0 0 0 14px rgba(255,255,255,.22), 0 0 0 28px rgba(255,255,255,.06); } }
+.acoes-secundarias .botao.grande { font-size: .98rem; padding: 12px 14px; }
+
+.nav-falar .nav-falar-icone { width: 34px; height: 26px; border-radius: 99px; display: grid; place-items: center; background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff; }
+.nav-falar .nav-falar-icone .icone { width: 20px; height: 20px; }
+.nav-baixo a.nav-falar { color: #6d28d9; }
+.menu-novo-icone.laranja { background: linear-gradient(135deg, #fb923c, #c2410c); }
+
+.falar-intro { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 10px 4px 4px; }
+.falar-intro > strong { font-size: 1.25rem; }
+.falar-intro-mic { width: 128px; height: 128px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, #8b5cf6, #6d28d9); box-shadow: 0 0 0 12px #ede9fe, 0 12px 30px rgba(91,33,182,.35); margin: 12px 0 8px; }
+.falar-intro-mic.ouvindo { background: #dc2626; box-shadow: 0 0 0 12px #fee2e2; animation: pulsar 1.2s infinite; }
+.falar-intro-ouvido { margin: 0; font-size: 1.05rem; color: var(--suave); }
+.falar-passos { text-align: left; margin: 6px 0; padding: 14px 14px 14px 36px; background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); display: grid; gap: 8px; font-size: 1rem; width: 100%; }
+.falar-exemplos { display: grid; gap: 8px; width: 100%; }
+.falar-exemplos .chip { text-align: left; border-radius: 14px; padding: 12px 14px; font-size: .95rem; background: #f5f3ff; border-color: #ddd6fe; color: #4c1d95; }

@@ -65,6 +65,7 @@ export default function Perfil({ voltar }) {
           <div className="acoes-linha">
             <a className="botao" href="#/plano">Meu plano</a>
             <a className="botao" href="#/custos">🧮 Meus custos</a>
+            <a className="botao" href="#/catalogo">Meus serviços</a>
             <a className="botao" href="#/vitrine">Minha vitrine</a>
             <a className="botao" href="#/indicar">🎁 Indique e ganhe</a>
             {admin && <a className="botao principal" href="#/admin">Painel do dono</a>}

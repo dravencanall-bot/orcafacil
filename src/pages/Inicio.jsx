@@ -143,15 +143,16 @@ export default function Inicio() {
         </a>
       )}
 
-      <div className="acoes-topo">
-        <a className="botao principal grande brilho" href="#/novo"><Icone nome="mais" /> Novo orçamento</a>
+      <a href="#/conversa" className="hero-falar surgir">
+        <span className="hero-falar-mic" aria-hidden="true"><Icone nome="microfone" tamanho={38} /></span>
+        <strong>Fale o orçamento</strong>
+        <small>Conte o serviço como num áudio de WhatsApp. O app monta, você confere e manda.</small>
+        <span className="hero-falar-botao">Toque aqui pra falar</span>
+      </a>
+      <div className="acoes-topo acoes-secundarias">
+        <a className="botao grande" href="#/novo"><Icone nome="mais" /> Digitar orçamento</a>
         <a className="botao grande" href="#/novo/recibo"><Icone nome="recibo" /> Recibo</a>
       </div>
-      <a href="#/conversa" className="cartao-conversa">
-        <span className="cartao-conversa-icone"><Icone nome="microfone" tamanho={24} /></span>
-        <span><strong>Fala que eu monto</strong><small>Conte o serviço como num áudio e o app faz o orçamento</small></span>
-        <Icone nome="avancar" />
-      </a>
       {!custosFeitos() && (
         <a href="#/custos" className="cartao-custos surgir">
           <span aria-hidden="true">🧮</span>
