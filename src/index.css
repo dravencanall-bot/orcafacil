@@ -1157,3 +1157,25 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .falar-passos { text-align: left; margin: 6px 0; padding: 14px 14px 14px 36px; background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); display: grid; gap: 8px; font-size: 1rem; width: 100%; }
 .falar-exemplos { display: grid; gap: 8px; width: 100%; }
 .falar-exemplos .chip { text-align: left; border-radius: 14px; padding: 12px 14px; font-size: .95rem; background: #f5f3ff; border-color: #ddd6fe; color: #4c1d95; }
+
+/* Gaveta do áudio: tela de conferir e arrumar os itens */
+.voz-ver-fala { display: block; margin: 8px auto 0; background: none; border: 0; color: var(--suave); font: inherit; font-size: .88rem; text-decoration: underline; cursor: pointer; }
+.voz-conferir { margin-top: 14px; }
+.voz-conferir h3 { margin: 0 0 2px; font-size: 1.05rem; }
+.voz-conferir > .dica { margin: 0 0 10px; }
+.voz-item { background: #fff; border-radius: 14px; box-shadow: var(--sombra); padding: 10px; margin-bottom: 8px; display: grid; gap: 8px; }
+.voz-item-nome { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; font-weight: 600; padding: 10px 12px; border: 1px solid var(--borda, #e2e8f0); border-radius: 10px; }
+.voz-item-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.voz-item-valor { display: flex; align-items: center; gap: 4px; border: 1px solid var(--borda, #e2e8f0); border-radius: 10px; padding: 0 10px; background: #fff; }
+.voz-item-valor span { color: var(--suave); font-size: .9rem; }
+.voz-item-valor input { width: 92px; border: 0; font: inherit; font-size: 16px; font-weight: 700; padding: 9px 0; background: transparent; }
+.voz-item-valor input:focus, .voz-item-nome:focus { outline: none; }
+.voz-item-valor:focus-within, .voz-item-nome:focus { border-color: var(--verde); box-shadow: 0 0 0 2px rgba(15, 118, 110, .15); }
+.voz-item-qtd { color: var(--suave); }
+.voz-item-tipo { display: flex; border: 1px solid var(--borda, #e2e8f0); border-radius: 999px; overflow: hidden; }
+.voz-item-tipo button { border: 0; background: #fff; font: inherit; font-size: .82rem; padding: 7px 10px; color: var(--suave); cursor: pointer; }
+.voz-item-tipo button.ativo { background: var(--verde); color: #fff; font-weight: 600; }
+.voz-item-tirar { margin-left: auto; border: 0; background: none; font-size: 1.1rem; cursor: pointer; padding: 6px; }
+.voz-item-novo { width: 100%; }
+.voz-total { display: flex; justify-content: space-between; margin: 10px 4px 0; font-size: 1.05rem; }
+.folha-voz > * { flex-shrink: 0; }
