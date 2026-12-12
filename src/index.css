@@ -9,6 +9,8 @@ body { margin: 0; background: var(--fundo); }
 a { color: var(--verde); }
 h1 { font-size: 1.4rem; margin: 8px 0 16px; }
 .app { max-width: 720px; margin: 0 auto; padding: 0 16px 96px; }
+/* Telas com botões fixos embaixo: espaço extra pra nada ficar escondido atrás deles */
+.app:has(.barra-fixa) { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .topo { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; }
 .marca { display: flex; gap: 8px; align-items: center; font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; text-decoration: none; color: var(--texto); }
 .marca img { border-radius: 7px; }
@@ -61,7 +63,7 @@ h1 { font-size: 1.4rem; margin: 8px 0 16px; }
 .erro { color: #b91c1c; font-weight: 600; }
 .dica { color: var(--suave); font-size: .9rem; }
 .aviso { color: var(--verde); font-weight: 600; word-break: break-all; }
-.barra-fixa { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--borda); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+.barra-fixa { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: #fff; border-top: 1px solid var(--borda); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   display: flex; gap: 8px; justify-content: center; }
 .barra-fixa .botao { flex: 1; max-width: 340px; }
 .logo-previa { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
@@ -318,7 +320,8 @@ body { -webkit-tap-highlight-color: transparent; }
 h1 { letter-spacing: -.01em; }
 
 /* Entrada das telas e dos itens */
-main > * { animation: tela-entra .28s ease-out both; }
+/* 'backwards' (e não 'both'): depois da animação não sobra transform, senão a .barra-fixa deixa de grudar no fim da tela */
+main > * { animation: tela-entra .28s ease-out backwards; }
 @keyframes tela-entra { from { opacity: 0; transform: translateY(8px); } }
 .surgir { animation: surgir .35s ease-out both; animation-delay: calc(var(--i, 0) * 40ms); }
 @keyframes surgir { from { opacity: 0; transform: translateY(10px) scale(.98); } }
