@@ -18,7 +18,7 @@ const CADA = new Set(['cada', 'unidade', 'unitario', 'peca'])
 // Palavras que separam um item do outro.
 const LIGA = new Set(['mais', 'e', 'tambem', 'depois', 'outro', 'outra', 'com'])
 // Palavras de "enchimento" que sobram no fim da descrição ("... por 150", "... fica 150").
-const SOBRA_FIM = new Set(['por', 'a', 'de', 'no', 'na', 'valor', 'fica', 'ficou', 'sai', 'saiu', 'custa', 'custo', 'e', 'o', 'é', 'total', 'preco', 'preço', 'cobro', 'cobrar', 'vou', 'sendo', 'que', 'em', 'pra', 'para', 'dá', 'da', 'deu', 'cada', 'uma', 'um', 'unidade', 'r$', 'uns', 'umas', 'deu', 'ficou', 'tipo', 'né', 'ne', 'aí', 'ai'])
+const SOBRA_FIM = new Set(['por', 'a', 'de', 'no', 'na', 'valor', 'fica', 'ficou', 'sai', 'saiu', 'custa', 'custo', 'e', 'o', 'é', 'total', 'preco', 'preço', 'cobro', 'cobrar', 'vou', 'sendo', 'que', 'em', 'pra', 'para', 'dá', 'da', 'deu', 'cada', 'uma', 'um', 'unidade', 'r$', 'uns', 'umas', 'deu', 'ficou', 'tipo', 'né', 'ne', 'aí', 'ai', 'vai', 'ficar', 'ser', 'sair', 'mesmo', 'mais', 'menos', 'ou', 'pela', 'pelo'])
 const SOBRA_INICIO = new Set(['vai', 'vão', 'vao', 'uns', 'umas', 'tipo', 'mais', 'e', 'tambem', 'também', 'depois', 'com', 'o', 'a', 'outro', 'outra', 'ai', 'aí', 'então', 'entao', 'né', 'ne'])
 const MATERIAL = /\b(materia(l|is)|pe[çc]as?|produtos?)\b/
 // Material comum falado sozinho no começo do item ("tinta 200", "madeira 150").
@@ -96,7 +96,19 @@ function quebrar(texto) {
 // Conversa do começo da fala que não vai pro orçamento ("eu quero", "vou ter que", "o cliente quer"...).
 const CONVERSA = new Set(['eu', 'quero', 'queria', 'vou', 'vamos', 'preciso', 'precisa', 'tenho', 'tem', 'ter', 'que', 'de', 'pra', 'para',
   'cliente', 'ele', 'ela', 'gente', 'dele', 'dela', 'é', 'e', 'o', 'a', 'ai', 'aí', 'então', 'entao', 'tipo', 'bom', 'bem', 'olha', 'seguinte',
-  'agora', 'primeiro', 'também', 'tambem', 'mais', 'né', 'ne', 'daí', 'dai', 'aqui', 'lá', 'la', 'vai', 'quer', 'pediu', 'pede'])
+  'agora', 'primeiro', 'também', 'tambem', 'mais', 'né', 'ne', 'daí', 'dai', 'aqui', 'lá', 'la', 'vai', 'quer', 'pediu', 'pede',
+  'ser', 'ficar', 'fica', 'cobrar', 'cobro', 'cobra', 'pela', 'pelo', 'na', 'no', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'meu', 'minha',
+  'serviço', 'servico', 'orçamento', 'orcamento', 'seria', 'sera', 'será', 'vou', 'fazer', 'faço', 'faco', 'só', 'so', 'mesmo', 'fiz', 'falar', 'falei'])
+// Serviço que já vem com nome ("vou fazer a troca da fiação"): o verbo sai e fica o nome.
+const JA_E_NOME = /(cao|coes|gem|ura|uras|eza|mento|mentos|ia|troca|trocas|reforma|limpeza|poda|solda|visita|revisao|manutencao)$/
+// Nomes que ficam sempre iguais no orçamento.
+const NOME_PADRAO = [
+  [/^m[aã]o de obra$/i, 'Mão de obra'],
+  [/^(o |a )?materia(l|is)( usados?)?$/i, 'Material'],
+  [/^visitas?$/i, 'Visita técnica'],
+  [/^(o )?deslocamento$/i, 'Deslocamento'],
+  [/^(o )?frete$/i, 'Frete'],
+]
 // Verbo falado -> nome do serviço ("trocar a tomada" -> "Troca de tomada").
 const VERBO = {
   fazer: 'Produção de', faco: 'Produção de', construir: 'Construção de', trocar: 'Troca de', troca: 'Troca de', instalar: 'Instalação de',
@@ -117,13 +129,22 @@ function limparDesc(ps) {
   while (lista.length && (SOBRA_FIM.has(lista.at(-1).chave) || SOBRA_FIM.has(lista.at(-1).txt.toLowerCase()) || MOEDA.has(lista.at(-1).chave))) lista.pop()
   // "eu quero fazer uma cadeira" -> "Produção de cadeira": tira a conversa e troca o verbo pelo nome do serviço.
   const k = lista.findIndex((p) => VERBO[p.chave])
-  if (k >= 0 && lista.slice(0, k).every((p) => CONVERSA.has(p.chave) || ARTIGO.has(p.chave)) && k + 1 < lista.length) {
+  // "troca do disjuntor": a palavra já é o nome do serviço, só tira a conversa antes.
+  if (k >= 0 && JA_E_NOME.test(lista[k].chave) && lista.slice(0, k).every((p) => CONVERSA.has(p.chave) || ARTIGO.has(p.chave))) lista = lista.slice(k)
+  else if (k >= 0 && lista.slice(0, k).every((p) => CONVERSA.has(p.chave) || ARTIGO.has(p.chave)) && k + 1 < lista.length) {
     let resto = lista.slice(k + 1)
     while (resto.length > 1 && (ARTIGO.has(resto[0].chave) || resto[0].chave === 'de')) resto = resto.slice(1)
-    const nome = VERBO[lista[k].chave].split(' ').map((txt) => ({ txt, chave: semAcento(txt.toLowerCase()), num: null }))
-    lista = [...nome, ...resto]
+    if (JA_E_NOME.test(resto[0].chave) && resto.length > 1) lista = resto
+    else lista = [...VERBO[lista[k].chave].split(' ').map((txt) => ({ txt, chave: semAcento(txt.toLowerCase()), num: null })), ...resto]
+  } else {
+    // Sem verbo: tira só a conversa do começo ("o cliente quer pintura da fachada" -> "Pintura da fachada").
+    while (lista.length > 1 && (CONVERSA.has(lista[0].chave) || CONVERSA.has(lista[0].txt.toLowerCase()))) lista.shift()
   }
-  const txt = lista.map((p) => p.txt).join(' ').replace(/\s+/g, ' ').trim()
+  while (lista.length && (SOBRA_FIM.has(lista.at(-1).chave) || SOBRA_FIM.has(lista.at(-1).txt.toLowerCase()))) lista.pop()
+  let txt = lista.map((p) => p.txt).join(' ').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/^[,.\s]+|[,.\s]+$/g, '').trim()
+  // Palavras soltas com letra maiúscula no meio ("Troca De Tomada") ficam normais; siglas (LED, PVC) ficam.
+  txt = txt.replace(/(\s)([A-ZÀ-Ú])([a-zà-ú]+)/g, (m, e, a, b) => `${e}${a.toLowerCase()}${b}`)
+  for (const [re, nome] of NOME_PADRAO) if (re.test(txt)) return nome
   return txt ? txt[0].toUpperCase() + txt.slice(1) : ''
 }
 
@@ -131,10 +152,39 @@ const valorTxt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(
 
 // Arruma jeitos comuns de falar antes de ler:
 // "cobro 350 a mão de obra" -> "mão de obra 350"; tira "né", "tipo assim" do meio da frase.
+// Palavras de enchimento que somem da fala ("tipo", "né", "hum"...).
+const ENCHIMENTO = /(^|[\s,])(tipo assim|é o seguinte|o seguinte|n[eé]|tipo|hum+|hmm+|ahn?|eh+|é{2,}|ó|olha só|olha|cara|mano|sabe|entendeu|beleza|blz|show|certo|ok|tá|ta bom|tá bom|assim)(?=[\s,.!?]|$)/gi
+// Palavras que, na fala, funcionam como uma vírgula entre itens ("..., aí o material 600").
+const VIRA_VIRGULA = /(^|\s)(a[ií]|da[ií]|ent[aã]o|depois|agora)(?=\s|$)/gi
+
 function prepararFala(texto) {
-  return String(texto || '')
+  let t = String(texto || '')
+    // Jeitos comuns do celular escrever "mão de obra" errado.
+    .replace(/\bm[aã]o[\s-]+d[eo]?[\s-]*obras?\b|\bm[aã]e de obra\b|\bmao de obra\b/gi, 'mão de obra')
+    .replace(/(^|\s)é(?=\s|$)/gi, '$1')
+  // Repete o enchimento algumas vezes: "aí tipo assim né" tem um grudado no outro.
+  for (let k = 0; k < 3; k++) t = t.replace(ENCHIMENTO, '$1')
+  t = t.replace(VIRA_VIRGULA, '$1, ')
+  // "do do ventilador", "a a troca": palavra repetida quando a pessoa engasga.
+  t = t.replace(/\b([a-zà-ú]+)(\s+\1\b)+/gi, '$1')
+  return t
     .replace(/\b(?:eu\s+)?(?:cobro|cobrar|vou cobrar|fica|sai)\s+((?:r\$\s*)?[\d.,]+(?:\s+(?:reais|real|conto|pila))?)\s+(?:a|de|na|pela|pra|da)\s+(m[aã]o de obra)/gi, '$2 $1')
     .replace(/(^|[\s,])(n[eé]|tipo assim)(?=[\s,.!?]|$)/gi, '$1')
+}
+
+// Medidas e quantidades: "10 metros", "3 tomadas" -> o número faz parte do item, não é o preço.
+const UNIDADE_MEDIDA = /^(m|m2|m²|m3|metros?|metro|cm|mm|km|kg|quilos?|litros?|l|sacos?|latas?|galoes|galao|baldes?|horas?|h|dias?|semanas?|meses|mes|vezes|pontos?|unidades?|pecas?|rolos?|caixas?|barras?|pacotes?|x|por|%|porcento|andares?|comodos?|portas?|janelas?|tomadas?|lampadas?)$/
+// Começo de um item novo logo depois de um número ("2500 tinta 800", "3600 mão de obra 6200").
+const COMECA_ITEM = /^(mao|material|materiais|tinta|tintas|visita|deslocamento|frete|instalacao|troca|pintura|conserto|limpeza|montagem|reforma|servico|taxa|ajudante|pecas?|produtos?)$/
+// Número sem "reais" depois do nome do item: é o preço quando é um valor de dinheiro (30 pra cima)
+// ou quando logo depois já começa outro item. Ex.: "pintura da sala 2500 tinta 800".
+function valorSemMoeda(p, prox) {
+  if (!prox) return false
+  if (UNIDADE_MEDIDA.test(prox.chave) || prox.num !== null) return false
+  if (COMECA_ITEM.test(prox.chave) || MATERIAL_INICIO.test(prox.chave)) return true
+  // "40 lâmpadas", "50 pisos": palavra no plural logo depois é o que está sendo contado.
+  if (/[^s]s$/.test(prox.chave) && prox.chave.length > 3) return false
+  return p.num >= 30
 }
 
 export function lerFala(texto) {
@@ -169,7 +219,8 @@ export function lerFala(texto) {
       (prox && MOEDA.has(prox.chave)) ||
       (prox && CADA.has(prox.chave)) ||
       p.corte || !prox ||
-      (prox && LIGA.has(prox.chave) && prox.chave !== 'com')
+      (prox && LIGA.has(prox.chave) && prox.chave !== 'com') ||
+      valorSemMoeda(p, prox)
     ) && (atual.some((a) => a.num === null && !SOBRA_INICIO.has(a.chave)) ||
       // valor sozinho ("150 reais") sem item antes sem preço
       (!atual.length && (ps[i - 1]?.txt === 'R$' || MOEDA.has(prox?.chave)) && !(itens.length && itens.at(-1).valor === '')))
