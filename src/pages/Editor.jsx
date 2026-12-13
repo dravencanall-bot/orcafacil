@@ -447,7 +447,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
         <label>Data<input type="date" value={doc.data} onChange={(e) => set('data', e.target.value)} /></label>
       </div>
       {!passos && !recibo && <label>Validade (dias)<input value={doc.validadeDias} onChange={(e) => set('validadeDias', e.target.value)} inputMode="numeric" /></label>}
-      <label>Observações<textarea value={doc.obs} onChange={(e) => set('obs', e.target.value)} rows="3" placeholder={recibo ? '' : 'Ex.: Ponto elétrico por conta do cliente.'} /></label>
+      <label>Observação geral <small className="opcional">(vale pro orçamento todo; a de cada item fica no "+ Observação" do item)</small><textarea value={doc.obs} onChange={(e) => set('obs', e.target.value)} rows="3" placeholder={recibo ? '' : 'Ex.: Ponto elétrico por conta do cliente.'} /></label>
       {!recibo && <ParteContrato doc={doc} set={set} pro={pro} />}
       {temFornecedor && (
         <label className="interruptor">
