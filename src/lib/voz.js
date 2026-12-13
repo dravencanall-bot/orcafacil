@@ -142,10 +142,28 @@ function limparDesc(ps) {
   }
   while (lista.length && (SOBRA_FIM.has(lista.at(-1).chave) || SOBRA_FIM.has(lista.at(-1).txt.toLowerCase()))) lista.pop()
   let txt = lista.map((p) => p.txt).join(' ').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/^[,.\s]+|[,.\s]+$/g, '').trim()
+  txt = juntarServicos(txt)
   // Palavras soltas com letra maiúscula no meio ("Troca De Tomada") ficam normais; siglas (LED, PVC) ficam.
   txt = txt.replace(/(\s)([A-ZÀ-Ú])([a-zà-ú]+)/g, (m, e, a, b) => `${e}${a.toLowerCase()}${b}`)
   for (const [re, nome] of NOME_PADRAO) if (re.test(txt)) return nome
   return txt ? txt[0].toUpperCase() + txt.slice(1) : ''
+}
+
+// Dois serviços falados como um só: "retirada de porta para ver o lixamento" -> "retirada de porta e lixamento",
+// "retirada de porta pra lixar a porta" -> "retirada de porta e lixamento de porta". "Pintura para a sala" fica igual.
+const LIGA_SERVICO = /\s+(para|pra|e)\s+(?:(ver|fazer|dar|realizar|executar)\s+)?(?:(?:o|a|os|as|um|uma)\s+)?([a-zà-úç]+)(\s+(?:o|a|os|as|um|uma)(?=\s))?/gi
+const VERBO_FAZER = new Set(['fazer', 'faco', 'faca', 'faz'])
+function juntarServicos(txt) {
+  return txt.replace(LIGA_SERVICO, (m, liga, verbo, palavra, artigo, pos, tudo) => {
+    const ch = semAcento(palavra.toLowerCase())
+    const fimDaFrase = !tudo.slice(pos + m.length).trim()
+    if (VERBO[ch] && !VERBO_FAZER.has(ch) && !(liga.toLowerCase() === 'e' && verbo)) {
+      const nome = VERBO[ch].toLowerCase()
+      return ` e ${fimDaFrase ? nome.replace(/ de$/, '') : nome}`
+    }
+    if (verbo && liga.toLowerCase() !== 'e' && JA_E_NOME.test(ch)) return ` e ${palavra}${artigo || ''}`
+    return m
+  })
 }
 
 const valorTxt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','))

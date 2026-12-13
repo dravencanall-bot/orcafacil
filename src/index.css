@@ -1212,3 +1212,10 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .busca-modelos .busca-campo input, .busca-modelos .busca-campo input:focus { border: none; outline: none; color: var(--texto); padding: 12px 0; margin: 0; }
 .prof-escolhida { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid var(--verde); background: #f0fdfa; border-radius: 14px; }
 .prof-escolhida strong { flex: 1; }
+
+/* Fala que eu monto: tocar no item pra arrumar nome, valor e tipo */
+.conversa-rascunho .voz-itens li.conversa-item-editar { display: grid; gap: 8px; border-color: var(--verde); }
+.conversa-item-tocar { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.conversa-item-tocar > span { flex: 1; }
+.conversa-item-tocar u { color: var(--verde); text-decoration: none; font-weight: 600; }
+.conversa-item-novo { align-self: flex-start; }
