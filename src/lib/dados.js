@@ -198,6 +198,11 @@ export function servicosUsados() {
   return Object.entries(contagem).sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 50)
 }
 
+export function ultimoDetalhe(desc) {
+  for (const d of listarDocs()) for (const i of d.itens || []) if (i.desc === desc && i.detalhe) return i.detalhe
+  return ''
+}
+
 export function ultimoValor(desc) {
   for (const d of listarDocs()) for (const i of d.itens || []) if (i.desc === desc && i.valor) return i.valor
   return ''
