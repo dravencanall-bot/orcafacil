@@ -3,12 +3,12 @@
 // todo mundo que já tem conta vai ver a tela "Atualizamos os termos" e aceitar de novo.
 export const VERSAO_TERMOS = '2026-12-01'
 
-// Quem responde pelo app (aparece nos termos). Preencha o nome completo e o e-mail.
+// Quem responde pelo app (aparece nos termos).
 export const RESPONSAVEL = {
-  nome: 'Vitor', // nome completo da pessoa responsável (ou razão social, quando tiver CNPJ)
+  nome: 'Vitor Augusto Macedo Panassol', // nome completo da pessoa responsável (ou razão social, quando tiver CNPJ)
   documento: '', // CPF/CNPJ (opcional; deixe vazio para não mostrar)
   local: 'Rio Grande do Sul, Brasil',
-  email: '', // e-mail de contato para dúvidas e pedidos sobre dados (ex.: contato@orcafechou.com.br)
+  email: 'dravencanall@gmail.com', // e-mail de contato para dúvidas e pedidos sobre dados
 }
 
 export const aceitouTermosAtuais = (user) => user?.user_metadata?.termos_versao === VERSAO_TERMOS
