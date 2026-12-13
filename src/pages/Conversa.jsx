@@ -4,7 +4,7 @@ import { juntarLocal, proximaPergunta, conversarComIA, guardarRascunho } from '.
 import { vozDisponivel, ouvir } from '../lib/voz.js'
 import { lerCustos, calcularServico, usaVeiculo, prazoDoTempo } from '../lib/custos.js'
 import { lerPerfil } from '../lib/dados.js'
-import { dinheiro, lerNumero } from '../lib/formato.js'
+import { dinheiro, lerNumero, mascaraDinheiro, valorNoCampo } from '../lib/formato.js'
 import { TresPrecos } from '../components/FolhaCalculo.jsx'
 import Icone from '../components/Icone.jsx'
 import { ir } from '../lib/navegar.js'
@@ -48,6 +48,7 @@ export default function Conversa() {
   const [iaOff, setIaOff] = useState(false)
   const [escolhido, setEscolhido] = useState('bom')
   const [erroMic, setErroMic] = useState('')
+  const [editando, setEditando] = useState(null)
   const parar = useRef(null)
   const fim = useRef(null)
   const custos = lerCustos()
@@ -111,8 +112,18 @@ export default function Conversa() {
     } catch { setErroMic(ERROS_MIC['service-not-allowed']) }
   }
 
-  const tirarItem = (k) => setEstado((e) => ({ ...e, rasc: { ...e.rasc, itens: e.rasc.itens.filter((_, j) => j !== k) } }))
-  const recomecar = () => { setEstado(inicio()); setEscolhido('bom') }
+  const mudarItens = (f) => setEstado((e) => ({ ...e, rasc: { ...e.rasc, itens: f(e.rasc.itens || []) } }))
+  const tirarItem = (k) => { mudarItens((l) => l.filter((_, j) => j !== k)); setEditando(null) }
+  const mudarItem = (k, campo, v) => mudarItens((l) => l.map((i, j) => (j === k ? { ...i, [campo]: v } : i)))
+  // Fecha a edição: item sem nome e sem valor some; nome começa com letra maiúscula.
+  const pronto = () => {
+    mudarItens((l) => l
+      .map((i) => ({ ...i, desc: i.desc.trim() ? i.desc.trim()[0].toUpperCase() + i.desc.trim().slice(1) : '' }))
+      .filter((i) => i.desc || lerNumero(i.valor)))
+    setEditando(null)
+  }
+  const novoItem = () => { mudarItens((l) => [...l, { desc: '', qtd: '1', valor: '', tipo: 'servico' }]); setEditando(itens.length) }
+  const recomecar = () => { setEstado(inicio()); setEscolhido('bom'); setEditando(null) }
 
   // Conta do preço com os custos da pessoa
   const itens = rasc.itens || []
@@ -182,14 +193,36 @@ export default function Conversa() {
             <strong className="conversa-rascunho-titulo">📝 Seu orçamento</strong>
             {rasc.cliente && <p className="conversa-linha">Cliente: <b>{rasc.cliente}</b></p>}
             <ul className="voz-itens">
-              {itens.map((i, k) => (
+              {itens.map((i, k) => editando === k ? (
+                <li key={k} className="voz-item conversa-item-editar">
+                  <input className="voz-item-nome" value={i.desc} placeholder="Nome do item (ex.: Retirada de porta)" autoFocus={!i.desc}
+                    onChange={(e) => mudarItem(k, 'desc', e.target.value)} aria-label="Nome do item" />
+                  <div className="voz-item-linha">
+                    <label className="voz-item-valor">
+                      <span>R$</span>
+                      <input inputMode="decimal" value={valorNoCampo(i.valor)} placeholder="0"
+                        onChange={(e) => mudarItem(k, 'valor', mascaraDinheiro(e.target.value))} aria-label="Valor" />
+                    </label>
+                    {lerNumero(i.qtd) !== 1 && <small className="voz-item-qtd">{i.qtd} x</small>}
+                    <div className="voz-item-tipo" role="group" aria-label="Tipo">
+                      <button type="button" className={i.tipo !== 'material' ? 'ativo' : ''} onClick={() => mudarItem(k, 'tipo', 'servico')}>Serviço</button>
+                      <button type="button" className={i.tipo === 'material' ? 'ativo' : ''} onClick={() => mudarItem(k, 'tipo', 'material')}>Material</button>
+                    </div>
+                    <button type="button" className="voz-item-tirar" onClick={() => tirarItem(k)} aria-label="Tirar item">🗑</button>
+                  </div>
+                  <button type="button" className="botao principal" onClick={pronto}>Pronto</button>
+                </li>
+              ) : (
                 <li key={k}>
-                  <span>{i.desc}<small>{i.tipo === 'material' ? 'Material' : 'Serviço'}{lerNumero(i.qtd) !== 1 ? ` · ${i.qtd} un.` : ''}</small></span>
-                  <strong>{i.valor ? dinheiro(lerNumero(i.qtd) * lerNumero(i.valor)) : '—'}</strong>
+                  <button type="button" className="conversa-item-tocar" onClick={() => { if (editando !== null) pronto(); setEditando(k) }} aria-label={`Arrumar ${i.desc}`}>
+                    <span>{i.desc || 'Sem nome'}<small>{i.tipo === 'material' ? 'Material' : 'Serviço'}{lerNumero(i.qtd) !== 1 ? ` · ${i.qtd} un.` : ''} · <u>✏️ arrumar</u></small></span>
+                    <strong>{i.valor ? dinheiro(lerNumero(i.qtd) * lerNumero(i.valor)) : '—'}</strong>
+                  </button>
                   <button type="button" className="botao-x" onClick={() => tirarItem(k)} aria-label={`Tirar ${i.desc}`}>×</button>
                 </li>
               ))}
             </ul>
+            {editando === null && <button type="button" className="botao-link-simples conversa-item-novo" onClick={novoItem}>+ Adicionar item</button>}
             <p className="conversa-linha pequena">
               {lerNumero(rasc.tempo) > 0 && <>⏱️ {rasc.tempo} {rasc.unidade === 'dias' ? (lerNumero(rasc.tempo) === 1 ? 'dia' : 'dias') : 'horas'} </>}
               {rasc.onde === 'oficina' && <> · 🏠 na oficina</>}
@@ -214,7 +247,7 @@ export default function Conversa() {
               </a>
             ) : <p className="dica pequena">Fale quanto tempo leva que o app mostra os preços.</p>}
 
-            <button type="button" className="botao principal grande" onClick={conferir}>
+            <button type="button" className="botao principal grande" onClick={() => { if (editando !== null) pronto(); conferir() }}>
               Conferir e enviar {preco ? `(${dinheiro(preco)})` : ''} →
             </button>
             <small className="dica">Abre o orçamento pronto pra você conferir. Nada vai pro cliente sem você ver.</small>

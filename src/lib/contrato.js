@@ -41,8 +41,13 @@ export const esconderDocumento = (c) => {
   return d ? formatarDocumento(d) : ''
 }
 
+// 13/12/2026: saiu a cláusula "Dos materiais" (pedido do Vitor). Contrato aceito antes disso
+// continua mostrando o texto do jeito que o cliente aceitou, com ela.
+const SEM_MATERIAIS_DESDE = Date.parse('2026-12-13T17:00:00Z')
+
 // As cláusulas, em português simples. Cada uma: [título, texto].
-export function clausulas(doc, perfil) {
+// aceitoEm: data do aceite do cliente (pra mostrar o texto que valia naquele dia).
+export function clausulas(doc, perfil, aceitoEm) {
   const { total } = totais(doc)
   const itens = (doc.itens || []).filter((i) => i.desc || lerNumero(i.valor))
   const servicos = itens.filter((i) => i.tipo !== 'material')
@@ -51,11 +56,12 @@ export function clausulas(doc, perfil) {
   const num = String(doc.numero || 1).padStart(4, '0')
   const local = doc.cliente?.endereco ? ` no endereço ${doc.cliente.endereco}` : ' no local combinado com o CONTRATANTE'
   const aceito = textoAceito(perfil)
+  const comMateriais = Boolean(aceitoEm) && Date.parse(aceitoEm) < SEM_MATERIAIS_DESDE
   const cancel = (CANCELAMENTOS.find((c) => c.id === doc.contrato?.cancelamento) || CANCELAMENTOS[0]).texto
 
   return [
     ['Do serviço', `O CONTRATADO vai fazer${local} o seguinte: ${lista(servicos.length ? servicos : itens) || 'o serviço descrito no orçamento'}. O orçamento nº ${num}, de ${dataBR(doc.data)}, faz parte deste contrato.`],
-    ['Dos materiais', materiais.length
+    comMateriais && ['Dos materiais', materiais.length
       ? `Estão incluídos no valor os materiais listados no orçamento (${lista(materiais)}). Qualquer material a mais só entra com o "de acordo" do CONTRATANTE.`
       : 'Os materiais não estão incluídos no valor, a não ser que o orçamento diga o contrário. Quando precisar de material, o CONTRATADO avisa antes o que comprar ou quanto custa.'],
     ['Do valor e do pagamento', `O valor total é ${dinheiro(total)} (${porExtenso(total)}). Forma de pagamento: ${doc.pagamento || 'a combinar entre as partes'}.${aceito ? ` Formas aceitas: ${aceito}.` : ''}`],
@@ -69,7 +75,7 @@ export function clausulas(doc, perfil) {
     ['Da desistência', `${cancel} Se o CONTRATADO desistir ou não puder fazer o serviço, devolve em até 7 dias tudo o que recebeu pelo que não foi feito.`],
     ['Do aceite', 'Este contrato vale a partir do aceite do CONTRATANTE pelo link do orçamento, onde ficam registrados nome, CPF (quando informado), data e hora. As partes concordam que esse aceite eletrônico vale como assinatura (Medida Provisória 2.200-2/2001, art. 10, § 2º). Também pode ser impresso e assinado à mão.'],
     ['Do foro', 'Se houver problema que não se resolva na conversa, fica escolhido o foro da cidade onde o serviço é feito.'],
-  ]
+  ].filter(Boolean)
 }
 
 export const partes = (doc, perfil) => ({
