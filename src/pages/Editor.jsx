@@ -4,7 +4,7 @@ import { reduzirImagem } from '../lib/imagem.js'
 import { dinheiro, hojeISO, totais, lerNumero } from '../lib/formato.js'
 import { ir } from '../lib/navegar.js'
 import { atualizarConta } from '../lib/conta.js'
-import { MODELOS } from '../lib/modelos.js'
+import BuscaModelos from '../components/BuscaModelos.jsx'
 import { lerCatalogo } from '../lib/catalogo.js'
 import FolhaCatalogo from '../components/FolhaCatalogo.jsx'
 import FolhaVoz from '../components/FolhaVoz.jsx'
@@ -194,11 +194,11 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     if (!vazio && !confirm(`Trocar os itens atuais pelo modelo "${mod.nome}"?`)) return
     setDoc((d) => ({
       ...d,
-      itens: mod.itens.map((i) => ({ ...i, valor: ultimoValor(i.desc) || '' })),
+      itens: mod.itens.map((i) => ({ ...i, valor: ultimoValor(i.desc) || i.valor || '' })),
       garantia: mod.garantia || d.garantia, prazo: mod.prazo || d.prazo, obs: mod.obs || d.obs,
     }))
     setVerModelos(false)
-    avisar(`Modelo "${mod.nome}" colocado. Agora é só pôr os valores.`)
+    avisar(`Modelo "${mod.nome}" colocado. Os valores são só referência: confira e troque pelos seus.`, { tempo: 6000 })
   }
 
   // Nota fiscal do material: foto do papel ou print do PDF.
@@ -361,10 +361,8 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
       </div>
       {verModelos && (
         <div className="modelos surgir">
-          <span className="rotulo">Toque no seu tipo de serviço:</span>
-          <div className="chips">
-            {MODELOS.map((mod) => <button type="button" key={mod.id} className="chip grande" onClick={() => usarModelo(mod)}>{mod.nome}</button>)}
-          </div>
+          <span className="rotulo">Procure ou toque no seu tipo de serviço:</span>
+          <BuscaModelos escolher={usarModelo} />
         </div>
       )}
     </div>

@@ -1179,3 +1179,29 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .voz-item-novo { width: 100%; }
 .voz-total { display: flex; justify-content: space-between; margin: 10px 4px 0; font-size: 1.05rem; }
 .folha-voz > * { flex-shrink: 0; }
+
+/* Busca de profissões (modelos prontos) */
+.busca-modelos { display: flex; flex-direction: column; gap: 8px; }
+.busca-modelos .busca-campo { display: flex; align-items: center; gap: 8px; border: 2px solid var(--borda); border-radius: 14px; background: #fff; padding: 0 6px 0 12px; position: sticky; top: 0; z-index: 2; }
+.busca-campo:focus-within { border-color: var(--verde); box-shadow: 0 0 0 3px #ccfbf1; }
+.busca-modelos .busca-campo input { flex: 1; min-width: 0; border: none; outline: none; background: none; font: inherit; font-size: 16px; padding: 12px 0; margin: 0; box-shadow: none; }
+.busca-campo input::-webkit-search-cancel-button { display: none; }
+.busca-limpar { border: none; background: #f1f5f9; border-radius: 99px; width: 32px; height: 32px; font-size: .9rem; color: var(--suave); cursor: pointer; flex: none; }
+.busca-titulo { font-size: .8rem; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
+.busca-destaques { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.busca-destaque { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; min-height: 70px; border-radius: 14px; border: 2px solid var(--borda); background: #fff; font: inherit; font-weight: 600; font-size: .85rem; color: var(--texto); cursor: pointer; text-align: center; line-height: 1.15; }
+.busca-destaque span { font-size: 1.5rem; line-height: 1; }
+.busca-destaque.ativa, .busca-lista button.ativa { border-color: var(--verde); background: #f0fdfa; box-shadow: 0 0 0 3px #ccfbf1; }
+.busca-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 2px 3px 3px; }
+.busca-lista button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 12px; background: #fff; font: inherit; font-size: 1rem; color: var(--texto); text-align: left; cursor: pointer; }
+.busca-lista button:active { background: #f0fdfa; }
+.busca-icone { font-size: 1.5rem; width: 32px; text-align: center; flex: none; }
+.busca-nome { flex: 1; font-weight: 600; }
+.busca-seta { color: var(--suave); font-size: 1.3rem; }
+.busca-lista button.ativa .busca-seta { color: var(--verde); font-weight: 800; }
+.busca-vazio { background: #fff; border: 1px dashed var(--borda); border-radius: 12px; padding: 12px; }
+.busca-vazio p { margin: 0 0 10px; color: var(--suave); }
+.busca-modelos .busca-campo { margin-top: 0; color: var(--texto); }
+.busca-modelos .busca-campo input, .busca-modelos .busca-campo input:focus { border: none; outline: none; color: var(--texto); padding: 12px 0; margin: 0; }
+.prof-escolhida { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid var(--verde); background: #f0fdfa; border-radius: 14px; }
+.prof-escolhida strong { flex: 1; }
