@@ -5,8 +5,9 @@
 //
 // Pra adicionar uma profissão: copie um bloco, mude o id (único), o nome e os itens.
 // "busca" são outras palavras que a pessoa pode digitar pra achar (sinônimos, apelidos).
-const s = (desc, valor = '', qtd = '1') => ({ desc, qtd, valor, tipo: 'servico' })
-const m = (desc, valor = '', qtd = '1') => ({ desc, qtd, valor, tipo: 'material' })
+// detalhe (opcional): a observação que aparece embaixo do item, em letra menor (ex.: "Inclui: ...").
+const s = (desc, valor = '', qtd = '1', detalhe) => ({ desc, qtd, valor, tipo: 'servico', ...(detalhe ? { detalhe } : {}) })
+const m = (desc, valor = '', qtd = '1', detalhe) => ({ desc, qtd, valor, tipo: 'material', ...(detalhe ? { detalhe } : {}) })
 
 export const GRUPOS = [
   { id: 'ar', nome: 'Ar e refrigeração', icone: '❄️' },
@@ -71,7 +72,7 @@ export const MODELOS = [
   {
     id: 'eletrica', grupo: 'eletrica', icone: '⚡', nome: 'Eletricista', profissao: 'Eletricista',
     busca: 'eletrica luz tomada disjuntor fiacao chuveiro quadro', destaque: true,
-    itens: [s('Troca de disjuntor', '80'), s('Instalação de tomada', '60', '2'), m('Disjuntor', '35'), m('Tomada 10A', '18', '2')],
+    itens: [s('Troca de disjuntor', '80', '1', 'Inclui: desligar o quadro, trocar o disjuntor e testar o circuito.'), s('Instalação de tomada', '60', '2'), m('Disjuntor', '35'), m('Tomada 10A', '18', '2')],
     garantia: '90 dias no serviço', prazo: '1 dia', obs: '',
   },
   {
@@ -121,7 +122,7 @@ export const MODELOS = [
   {
     id: 'encanador', grupo: 'hidraulica', icone: '🚿', nome: 'Encanador', profissao: 'Encanador',
     busca: 'hidraulica bombeiro hidraulico vazamento cano torneira registro', destaque: true,
-    itens: [s('Conserto de vazamento', '150'), s('Troca de torneira/registro', '80'), m('Peças e conexões', '60')],
+    itens: [s('Conserto de vazamento', '150', '1', 'Inclui: achar o vazamento, trocar a peça e testar.'), s('Troca de torneira/registro', '80'), m('Peças e conexões', '60')],
     garantia: '90 dias no serviço', prazo: '1 dia', obs: '',
   },
   {
@@ -153,7 +154,7 @@ export const MODELOS = [
   {
     id: 'pedreiro', grupo: 'obra', icone: '🧱', nome: 'Pedreiro', profissao: 'Pedreiro',
     busca: 'pedreiro obra reboco alvenaria muro construcao mestre de obras', destaque: true,
-    itens: [s('Assentamento de piso (m²)', '45', '20'), s('Reboco de parede (m²)', '35', '10'), m('Argamassa (saco)', '32', '10')],
+    itens: [s('Assentamento de piso (m²)', '45', '20', 'Inclui: nivelar, assentar e rejuntar. Não inclui tirar o piso antigo.'), s('Reboco de parede (m²)', '35', '10'), m('Argamassa (saco)', '32', '10')],
     garantia: '6 meses na mão de obra', prazo: '5 dias', obs: '',
   },
   {
@@ -227,7 +228,7 @@ export const MODELOS = [
   {
     id: 'pintura', grupo: 'acabamento', icone: '🎨', nome: 'Pintura', profissao: 'Pintor',
     busca: 'pintor pintura parede tinta casa apartamento', destaque: true,
-    itens: [s('Pintura de parede (m²)', '18', '30'), s('Preparação: lixa e massa corrida', '250'), m('Tinta acrílica 18 L', '320'), m('Massa corrida, lixa e fita', '120')],
+    itens: [s('Pintura de parede (m²)', '18', '30', 'Inclui: 2 demãos, proteção do piso e dos móveis e limpeza no final.'), s('Preparação: lixa e massa corrida', '250'), m('Tinta acrílica 18 L', '320', '1', 'Cor escolhida pelo cliente. Acabamento fosco.'), m('Massa corrida, lixa e fita', '120')],
     garantia: '6 meses na mão de obra', prazo: '3 dias', obs: 'Móveis devem estar afastados ou cobertos antes do início.',
   },
   {
@@ -271,7 +272,13 @@ export const MODELOS = [
   {
     id: 'marceneiro', grupo: 'madeira', icone: '🪚', nome: 'Marceneiro (móveis sob medida)', profissao: 'Marceneiro',
     busca: 'marcenaria moveis planejados sob medida armario cozinha roupeiro mdf',
-    itens: [s('Projeto 3D', '300'), s('Armário de cozinha em MDF (metro linear)', '1600', '3'), s('Roupeiro em MDF (metro linear)', '1800', '2'), s('Instalação', '600'), m('Ferragens (corrediças e dobradiças)', '650')],
+    itens: [
+      s('Projeto 3D', '300', '1', 'Inclui: medição no local, projeto em 3D e até 2 ajustes antes de fabricar.'),
+      s('Armário de cozinha em MDF (metro linear)', '1600', '3', 'Inclui: armários de cima e de baixo, MDF 15 mm branco, portas com dobradiça com amortecedor e puxadores.'),
+      s('Dormitório infantil', '4500', '1', 'Inclui: cama, guarda-roupa 3 portas, criado-mudo e escrivaninha em MDF branco, puxadores e corrediças.'),
+      s('Instalação', '600', '1', 'Montagem e fixação de todos os móveis no local, com nivelamento e limpeza no final.'),
+      m('Ferragens (corrediças e dobradiças)', '650', '1', 'Corrediças telescópicas e dobradiças com amortecedor.'),
+    ],
     garantia: '1 ano nos móveis', prazo: '30 dias', obs: '',
   },
   {

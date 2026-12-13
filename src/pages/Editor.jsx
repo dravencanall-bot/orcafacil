@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ErroLimite, listarDocs, pegarDoc, salvarDoc, novoId, proximoNumero, servicosUsados, ultimoValor, lerPerfil, salvarPerfil } from '../lib/dados.js'
+import { ErroLimite, listarDocs, pegarDoc, salvarDoc, novoId, proximoNumero, servicosUsados, ultimoValor, ultimoDetalhe, lerPerfil, salvarPerfil } from '../lib/dados.js'
 import { reduzirImagem } from '../lib/imagem.js'
 import { dinheiro, hojeISO, totais, lerNumero } from '../lib/formato.js'
 import { ir } from '../lib/navegar.js'
@@ -163,6 +163,8 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
       const novo = { ...i, [campo]: valor }
       // Se escolheu um serviço já usado e o valor está vazio, puxa o último preço.
       if (campo === 'desc' && !i.valor && sugestoes.includes(valor)) novo.valor = ultimoValor(valor)
+      // E a observação que ela usou da última vez, se ainda não escreveu uma.
+      if (campo === 'desc' && !i.detalhe && sugestoes.includes(valor)) { const d = ultimoDetalhe(valor); if (d) novo.detalhe = d }
       return novo
     }),
   }))
@@ -172,7 +174,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
   const doCatalogo = (c) => setDoc((d) => {
     const k = d.itens.findIndex((i) => i.desc === c.desc)
     if (k >= 0) return { ...d, itens: d.itens.map((i, j) => (j === k ? { ...i, qtd: String((lerNumero(i.qtd) || 0) + 1) } : i)) }
-    const novo = { desc: c.desc, qtd: '1', valor: c.valor || '', tipo: c.tipo || 'servico' }
+    const novo = { desc: c.desc, qtd: '1', valor: c.valor || '', tipo: c.tipo || 'servico', ...(c.detalhe ? { detalhe: c.detalhe } : {}) }
     const v = d.itens.findIndex((i) => !preenchido(i))
     return { ...d, itens: v >= 0 ? d.itens.map((i, j) => (j === v ? novo : i)) : [...d.itens, novo] }
   })
@@ -229,6 +231,19 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
       </div>
       {lerNumero(i.qtd) > 1 && lerNumero(i.valor) > 0 && (
         <div className="item-cartao-soma">{lerNumero(i.qtd).toLocaleString('pt-BR')} × {dinheiro(lerNumero(i.valor))} = <strong>{dinheiro(lerNumero(i.qtd) * lerNumero(i.valor))}</strong></div>
+      )}
+      {/* Observação do item (ex.: "Inclui: cama, guarda-roupa..."). Fica fechada até a pessoa pedir, pra não poluir a tela. */}
+      {i.detalhe === undefined ? (
+        <button type="button" className="botao-detalhe" onClick={() => setItem(k, 'detalhe', '')}>+ Observação</button>
+      ) : (
+        <div className="item-detalhe">
+          <span className="item-detalhe-topo">
+            Observação (aparece pro cliente)
+            <button type="button" className="botao-link-simples" onClick={() => setItem(k, 'detalhe', undefined)}>Tirar</button>
+          </span>
+          <textarea value={i.detalhe} onChange={(e) => setItem(k, 'detalhe', e.target.value)} rows={3} maxLength={600}
+            autoFocus={!i.detalhe} placeholder={material ? 'Ex.: MDF branco 15 mm, marca Duratex' : 'Ex.: Inclui: cama, guarda-roupa 3 portas, MDF branco, puxadores'} aria-label="Observação do item" />
+        </div>
       )}
       {material && (
         <div className="item-fornecedor">
@@ -305,7 +320,8 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     }
     setSalvando(true)
     try {
-      const final = { ...doc, itens: doc.itens.filter(preenchido) }
+      // Observação vazia não vai pro banco.
+      const final = { ...doc, itens: doc.itens.filter(preenchido).map(({ detalhe, ...i }) => (detalhe?.trim() ? { ...i, detalhe: detalhe.trim() } : i)) }
       if (!final.itens.length) final.itens = [itemVazio()]
       await salvarDoc(final)
       atualizarConta()
@@ -431,7 +447,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
         <label>Data<input type="date" value={doc.data} onChange={(e) => set('data', e.target.value)} /></label>
       </div>
       {!passos && !recibo && <label>Validade (dias)<input value={doc.validadeDias} onChange={(e) => set('validadeDias', e.target.value)} inputMode="numeric" /></label>}
-      <label>Observações<textarea value={doc.obs} onChange={(e) => set('obs', e.target.value)} rows="3" placeholder={recibo ? '' : 'Ex.: Ponto elétrico por conta do cliente.'} /></label>
+      <label>Observação geral <small className="opcional">(vale pro orçamento todo; a de cada item fica no "+ Observação" do item)</small><textarea value={doc.obs} onChange={(e) => set('obs', e.target.value)} rows="3" placeholder={recibo ? '' : 'Ex.: Ponto elétrico por conta do cliente.'} /></label>
       {!recibo && <ParteContrato doc={doc} set={set} pro={pro} />}
       {temFornecedor && (
         <label className="interruptor">

@@ -202,9 +202,9 @@ h1 { font-size: 1.4rem; margin: 8px 0 16px; }
 .papel-condicoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 18px; font-size: .9rem; }
 .papel-cond { background: #f8fafc; border: 1px solid var(--borda); border-left: 3px solid var(--cor); border-radius: 8px; padding: 8px 10px; }
 .papel-obs { margin: 14px 0 0; white-space: pre-wrap; font-size: .9rem; }
-.papel-itens tbody tr:nth-child(even) td { background: #f8fafc; }
+.papel-itens tbody tr.listra td { background: #f8fafc; }
 @media print {
-  .papel-cond, .papel-itens tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .papel-cond, .papel-itens tbody tr.listra td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .papel-grupo, .papel-condicoes { break-inside: avoid; }
 }
 
@@ -836,6 +836,10 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .campo-qtd button:disabled { color: #cbd5e1; }
 .campo-qtd:focus-within { outline: 2px solid var(--verde); border-color: transparent; }
 .campo-qtd input:focus { outline: none !important; }
+.item-detalhe { margin-top: 10px; }
+.item-detalhe textarea { margin-top: 4px !important; font-size: 15px !important; min-height: 70px; resize: vertical; }
+.item-detalhe-topo { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; color: var(--suave); font-weight: 600; }
+.botao-detalhe { margin-top: 8px; background: none; border: 0; padding: 4px 0; color: var(--verde-escuro); font-weight: 600; font-size: .95rem; cursor: pointer; }
 .item-fornecedor { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--borda); }
 .item-fornecedor input { margin-top: 0 !important; font-size: 15px !important; }
 .formulario label.botao-nota { display: flex; }
@@ -873,6 +877,9 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .previa-final .papel { font-size: .92rem; }
 
 /* Fornecedor no papel */
+.papel .papel-itens tr.com-detalhe td { border-bottom: 0; padding-bottom: 2px; }
+.papel .papel-itens tr.linha-detalhe td { padding-top: 0; }
+.papel-detalhe { font-size: .8rem; color: var(--suave); white-space: pre-line; line-height: 1.35; }
 .papel-fornecedor { font-size: .78rem; color: var(--suave); margin-top: 2px; }
 .papel-fornecedor a { color: var(--cor); font-weight: 600; }
 
@@ -883,7 +890,7 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .papel.estilo-simples .papel-titulo { font-size: 1.25rem; }
 .papel.estilo-simples .papel-itens { font-size: 1.02rem; }
 .papel.estilo-simples .papel-itens td { padding: 12px 4px; }
-.papel.estilo-simples .papel-itens tbody tr:nth-child(even) td { background: none; }
+.papel.estilo-simples .papel-itens tbody tr.listra td { background: none; }
 .papel.estilo-simples .papel-total { font-size: 1.6rem; }
 .papel.estilo-simples .papel-cond { background: none; border: 0; border-bottom: 1px solid var(--borda); border-radius: 0; padding: 8px 0; }
 .papel.estilo-simples .papel-condicoes { grid-template-columns: 1fr; }

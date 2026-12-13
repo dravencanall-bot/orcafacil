@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { textoAceito } from '../lib/pagamento.js'
 import { dinheiro, dataBR, somarDias, totais, lerNumero, porExtenso, formatarTelefone } from '../lib/formato.js'
 import { ESTILOS, estiloFinal } from '../lib/estilos.js'
@@ -73,7 +74,8 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
             </thead>
             <tbody>
               {g.itens.map((i, k) => (
-                <tr key={k}>
+                <Fragment key={k}>
+                <tr className={`${k % 2 ? 'listra' : ''} ${i.detalhe?.trim() ? 'com-detalhe' : ''}`}>
                   <td>
                     {i.desc}
                     {verFornecedor && i.tipo === 'material' && (i.fornecedor || i.nota?.url) && (
@@ -88,6 +90,11 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
                   <td className="num">{dinheiro(lerNumero(i.valor))}</td>
                   <td className="num">{dinheiro(lerNumero(i.qtd) * lerNumero(i.valor))}</td>
                 </tr>
+                {/* Observação do item: linha inteira embaixo, em letra menor (ex.: "Inclui: ..."). */}
+                {i.detalhe?.trim() && (
+                  <tr className={`linha-detalhe ${k % 2 ? 'listra' : ''}`}><td colSpan={4}><div className="papel-detalhe">{i.detalhe.trim()}</div></td></tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>

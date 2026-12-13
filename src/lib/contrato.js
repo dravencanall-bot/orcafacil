@@ -47,7 +47,7 @@ export function clausulas(doc, perfil) {
   const itens = (doc.itens || []).filter((i) => i.desc || lerNumero(i.valor))
   const servicos = itens.filter((i) => i.tipo !== 'material')
   const materiais = itens.filter((i) => i.tipo === 'material')
-  const lista = (l) => l.map((i) => `${lerNumero(i.qtd) !== 1 ? `${lerNumero(i.qtd).toLocaleString('pt-BR')} × ` : ''}${i.desc || 'item'}`).join('; ')
+  const lista = (l) => l.map((i) => `${lerNumero(i.qtd) !== 1 ? `${lerNumero(i.qtd).toLocaleString('pt-BR')} × ` : ''}${i.desc || 'item'}${i.detalhe?.trim() ? ` (${i.detalhe.trim().replace(/\s*\n\s*/g, ', ')})` : ''}`).join('; ')
   const num = String(doc.numero || 1).padStart(4, '0')
   const local = doc.cliente?.endereco ? ` no endereço ${doc.cliente.endereco}` : ' no local combinado com o CONTRATANTE'
   const aceito = textoAceito(perfil)
