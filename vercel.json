@@ -4,6 +4,8 @@
     "api/orcar-chat.js": { "maxDuration": 60 }
   },
   "rewrites": [
+    { "source": "/o/:id/logo.png", "destination": "/api/logo?id=:id" },
+    { "source": "/o/:id", "destination": "/api/link?id=:id" },
     { "source": "/:endereco([a-z0-9][a-z0-9-]{1,38}[a-z0-9])", "destination": "/index.html" }
   ],
   "headers": [
