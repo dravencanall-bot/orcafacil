@@ -18,6 +18,14 @@ function haQuanto(iso) {
 const horaBR = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '')
 const soZap = (t) => String(t || '').replace(/\D/g, '').length >= 10
 const primeiroNome = (n) => String(n || '').trim().split(/\s+/)[0] || ''
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t) } catch {
+    const el = document.createElement('textarea'); el.value = t; document.body.appendChild(el); el.select(); document.execCommand('copy'); el.remove()
+  }
+  alert('Mensagem copiada! Cole no WhatsApp da pessoa.')
+}
+const linkContrato = () => `${location.origin}/#/contrato-pro`
+const msgContrato = (nome) => `Oi${nome ? ' ' + primeiroNome(nome) : ''}! Aqui é o Vitor, do OrçaFechou. Segue o contrato da sua assinatura do Pro, já assinado por mim. Nele tem o que está incluído, o horário do suporte e a garantia de 7 dias.\n\nÉ só abrir o link com a sua conta do app e tocar em "Li e aceito":\n${linkContrato()}\n\nQualquer dúvida, me chama aqui. Obrigado pela confiança!`
 
 // Etapas do funil, na ordem. "abriu" = o cliente da pessoa abriu o link do orçamento.
 const ETAPAS = [
@@ -155,6 +163,8 @@ export default function Admin() {
             {u.total_orcamentos != null && <span className="tag">{u.total_orcamentos} orç. · {u.total_recibos} recibos no total</span>}
             {u.vezes_pagou > 0 && <span className="tag pago">Já pagou {dinheiro(u.total_pago)} ({u.vezes_pagou}x)</span>}
             {u.pedidos_recusados > 0 && <span className="tag recusado">{u.pedidos_recusados} pedido(s) recusado(s)</span>}
+            {u.contrato_pro_em ? <span className="tag pago">✍️ Contrato aceito em {dataBR(u.contrato_pro_em)} às {horaBR(u.contrato_pro_em)}</span>
+              : u.contrato_pro_em === null && (ativo || u.pedido_id) ? <span className="tag">Contrato ainda não aceito</span> : null}
           </div>
           <div className="sub datas">
             Cadastro em {dataBR(u.criado_em)}{u.ultimo_acesso && <> · último acesso {haQuanto(u.ultimo_acesso)}</>}
@@ -166,6 +176,8 @@ export default function Admin() {
           <button className={u.pedido_plano === 'anual' ? 'botao principal' : 'botao'} onClick={() => acao('admin_dar_pro', { uid: u.user_id, dias: 365 }, `Liberar 1 ano de Pro para ${u.email}?`, u)}>+1 ano</button>
           {u.pedido_id && <button className="botao" onClick={() => acao('admin_recusar_pedido', { pid: u.pedido_id }, 'Recusar este pedido? (use quando o Pix não caiu)')}>Recusar</button>}
           {zap && <a className="botao" href={linkWhatsApp(u.telefone, `Oi${u.nome ? ' ' + primeiroNome(u.nome) : ''}! Aqui é do OrçaFechou.`)} target="_blank" rel="noreferrer">WhatsApp</a>}
+          {zap && (ativo || u.pedido_id) && !u.contrato_pro_em && <a className="botao whatsapp" href={linkWhatsApp(u.telefone, msgContrato(u.nome))} target="_blank" rel="noreferrer">✍️ Mandar contrato</a>}
+          {!zap && (ativo || u.pedido_id) && !u.contrato_pro_em && <button className="botao" onClick={() => copiarTexto(msgContrato(u.nome))}>✍️ Copiar msg do contrato</button>}
           {ativo && <button className="botao" onClick={() => acao('admin_tirar_pro', { uid: u.user_id }, `Tirar o Pro de ${u.email}?`)}>Tirar Pro</button>}
         </div>
       </li>
@@ -194,7 +206,7 @@ export default function Admin() {
             <a className="botao whatsapp" target="_blank" rel="noreferrer"
               href={linkWhatsApp(liberado.telefone, liberado.teste
                 ? `Oi${liberado.nome ? ' ' + primeiroNome(liberado.nome) : ''}! Liberei 15 dias do OrçaFechou Pro de presente pra você testar tudo${liberado.ate ? ` (até ${dataBR(liberado.ate)})` : ''}. É só abrir o app. Se gostar, depois é só assinar. Qualquer dúvida me chama!`
-                : `Oi${liberado.nome ? ' ' + primeiroNome(liberado.nome) : ''}! Seu OrçaFechou Pro foi liberado${liberado.ate ? ` até ${dataBR(liberado.ate)}` : ''}. É só abrir o app. Obrigado!`)}>
+                : `Oi${liberado.nome ? ' ' + primeiroNome(liberado.nome) : ''}! Seu OrçaFechou Pro foi liberado${liberado.ate ? ` até ${dataBR(liberado.ate)}` : ''}. É só abrir o app.${liberado.contrato_pro_em ? '' : `\n\nSegue o contrato da sua assinatura, já assinado por mim (é só abrir com a sua conta e tocar em "Li e aceito"):\n${linkContrato()}`}\n\nObrigado pela confiança!`)}>
               Avisar no WhatsApp
             </a>
           )}
