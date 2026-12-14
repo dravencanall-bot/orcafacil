@@ -17,7 +17,7 @@ function useWhatsSuporte() {
   return zap
 }
 
-function Contato() {
+export function Contato() {
   const zap = useWhatsSuporte()
   return (
     <ul>

@@ -114,3 +114,11 @@ export const ehPro = (conta) => Boolean(conta?.pro)
 export const emTeste = (conta) => Boolean(conta?.pro && conta.ja_pagou === false)
 export const diasRestantes = (conta) =>
   conta?.pro_ate ? Math.ceil((new Date(conta.pro_ate) - Date.now()) / 86400000) : 0
+
+// Contrato de assinatura do Pro: grava na conta a versão e a data/hora do "Li e aceito".
+export async function aceitarContratoPro(dados) {
+  const { data, error } = await supabase.auth.updateUser({ data: dados })
+  if (error) throw error
+  mudar({ user: data.user })
+  return data.user
+}
