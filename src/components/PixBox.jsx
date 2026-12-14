@@ -3,7 +3,7 @@ import QRCode from 'qrcode'
 import { gerarPix } from '../lib/pix.js'
 import { dinheiro } from '../lib/formato.js'
 
-export default function PixBox({ perfil, valor, identificador }) {
+export default function PixBox({ perfil, valor, identificador, titulo, depois }) {
   const codigo = gerarPix({
     chave: perfil.pixChave, tipo: perfil.pixEscolha, nome: perfil.pixNome || perfil.nome,
     cidade: perfil.cidade, valor, identificador,
@@ -26,7 +26,8 @@ export default function PixBox({ perfil, valor, identificador }) {
 
   return (
     <section className="cartao pix nao-imprimir">
-      <h3>Pagar com Pix · {dinheiro(valor)}</h3>
+      <h3>{titulo || 'Pagar com Pix'} · {dinheiro(valor)}</h3>
+      {depois && <p className="pix-depois">{depois}</p>}
       {qr && <img src={qr} alt="QR Code Pix" width="200" height="200" />}
       <button className="botao principal" onClick={copiar}>{copiado ? 'Copiado! Cole no app do banco' : 'Copiar código Pix'}</button>
       <p className="dica">Abra o app do seu banco → Pix → Pix copia e cola.</p>

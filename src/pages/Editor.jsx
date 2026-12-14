@@ -3,6 +3,7 @@ import { ErroLimite, listarDocs, pegarDoc, salvarDoc, comStatus, novoId, proximo
 import { reduzirImagem } from '../lib/imagem.js'
 import { dinheiro, hojeISO, totais, lerNumero, valorNoCampo } from '../lib/formato.js'
 import { parcelaDe, RAPIDO_PARCELA } from '../lib/parcela.js'
+import { planoDe, proximaParte } from '../lib/entrada.js'
 import { saldo, CHAVE_RECIBO_RASCUNHO } from '../lib/cobranca.js'
 import { ir } from '../lib/navegar.js'
 import { atualizarConta } from '../lib/conta.js'
@@ -58,6 +59,8 @@ function docNovo(tipo) {
 function parcelaSugerida(o) {
   if (o.status === 'pago') return undefined
   const { total, recebido, falta } = saldo(o)
+  const prox = proximaParte(o, recebido) // entrada/parcelas combinadas no orçamento
+  if (prox) return { ligada: true, rotulo: prox.rotulo, antes: recebido > 0 ? valorNoCampo(recebido) : '', valor: valorNoCampo(prox.valor) }
   if (recebido > 0 && falta > 0) return { ligada: true, rotulo: 'Última parcela', antes: valorNoCampo(recebido), valor: valorNoCampo(falta) }
   if (/%|entrada|parcel|sinal/i.test(o.pagamento || '') && total > 0) return { ligada: true, rotulo: 'Entrada', antes: '', valor: valorNoCampo(total / 2) }
   return undefined
@@ -101,7 +104,6 @@ function ParteParcela({ doc, set, total }) {
       </div>
       {p.ligada && (
         <div className="parcela-caixa surgir">
-          <p className="dica">Nos serviços, deixe o <strong>valor total</strong> do serviço. Aqui você diz só o que o cliente pagou agora.</p>
           <span className="rotulo-campo">Que parte é essa?</span>
           <Rapidos opcoes={RAPIDO_PARCELA} valor={p.rotulo} escolher={(v) => mudar('rotulo', v)} />
           <label>Ou escreva do seu jeito<input value={p.rotulo || ''} onChange={(e) => mudar('rotulo', e.target.value)} placeholder="Ex.: 2ª de 3" maxLength={40} /></label>
@@ -127,6 +129,44 @@ function ParteParcela({ doc, set, total }) {
                 <div className={conta.falta > 0 ? 'falta' : 'quitado'}><span>{conta.falta > 0 ? 'Falta pagar' : 'Serviço quitado'}</span><strong>{conta.falta > 0 ? dinheiro(conta.falta) : '✓'}</strong></div>
               </div>
             )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Entrada + restante em parcelas: o Pix do link do cliente passa a cobrar só a entrada.
+function ParteEntrada({ doc, set, total }) {
+  const p = doc.plano || {}
+  const ligado = Boolean(doc.plano)
+  const mudar = (campo, v) => set('plano', { ...p, [campo]: v })
+  const conta = planoDe({ ...doc, plano: { parcelas: '1', ...p } })
+  const pct = (n) => valorNoCampo(Math.round(total * n) / 100)
+  return (
+    <div className="parte-entrada">
+      <label className="interruptor">
+        <input type="checkbox" checked={ligado} onChange={(e) => set('plano', e.target.checked ? { entrada: total > 0 ? pct(50) : '', parcelas: '1' } : undefined)} />
+        <span><strong>Tem entrada?</strong> O Pix do link cobra só a entrada</span>
+      </label>
+      {ligado && (
+        <div className="parcela-caixa surgir">
+          <label className="campo-grande">Valor da entrada (R$)<CampoDinheiro valor={p.entrada} mudar={(v) => mudar('entrada', v)} placeholder="0" /></label>
+          {total > 0 && (
+            <div className="rapidos">
+              {[30, 40, 50].map((n) => <button type="button" key={n} className={`chip ${valorNoCampo(p.entrada) === pct(n) ? 'ativo' : ''}`} onClick={() => mudar('entrada', pct(n))}>{n}%</button>)}
+            </div>
+          )}
+          <span className="rotulo-campo">O resto em quantas vezes?</span>
+          <div className="rapidos">
+            {['1', '2', '3', '4', '5', '6'].map((n) => <button type="button" key={n} className={`chip ${String(p.parcelas || '1') === n ? 'ativo' : ''}`} onClick={() => mudar('parcelas', n)}>{n}x</button>)}
+          </div>
+          {conta && (
+            <div className="parcela-conta">
+              <div><span>Total</span><strong>{dinheiro(conta.total)}</strong></div>
+              <div><span>Entrada (Pix do link)</span><strong>{dinheiro(conta.entrada)}</strong></div>
+              {conta.resto > 0 && <div className="falta"><span>Depois</span><strong>{conta.vezes}x de {dinheiro(conta.parcela)}</strong></div>}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -181,7 +221,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     if (id) return pegarDoc(id) || docNovo(tipo)
     if (copiaDe) {
       const o = pegarDoc(copiaDe)
-      if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '', estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, contrato: o.contrato ? { ligado: o.contrato.ligado, cancelamento: o.contrato.cancelamento } : undefined }
+      if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '', estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, plano: o.plano, contrato: o.contrato ? { ligado: o.contrato.ligado, cancelamento: o.contrato.cancelamento } : undefined }
     }
     if (daConversa) {
       // Veio do chat "Fala que eu monto": cliente, itens, prazo e o preço escolhido já vêm prontos.
@@ -542,7 +582,9 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
         </>
       )}
       <label className="campo-grande">{recibo ? 'Como foi pago' : 'Como o cliente paga'}<input value={doc.pagamento} onChange={(e) => set('pagamento', e.target.value)} /></label>
-      <Rapidos opcoes={recibo ? ['Pix', 'Dinheiro', 'Cartão', 'Transferência'] : RAPIDO.pagamento} valor={doc.pagamento} escolher={(v) => set('pagamento', v)} />
+      {/* Com entrada marcada, os atalhos "50% no início..." sobram: a conta já está embaixo. */}
+      {(recibo || !doc.plano) && <Rapidos opcoes={recibo ? ['Pix', 'Dinheiro', 'Cartão', 'Transferência'] : RAPIDO.pagamento} valor={doc.pagamento} escolher={(v) => set('pagamento', v)} />}
+      {!recibo && <ParteEntrada doc={doc} set={set} total={total} />}
       {!recibo && (
         <>
           <span className="rotulo-campo">Vale por quantos dias?</span>

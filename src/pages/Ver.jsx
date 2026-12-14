@@ -6,7 +6,7 @@ import { usePro } from '../lib/pro.js'
 import { useAberturas, marcarVisto } from '../lib/aberturas.js'
 import { useAprovacoes, marcarAprovacaoVista } from '../lib/aprovacoes.js'
 import { avisar, tempoAtras } from '../lib/avisos.js'
-import { mensagemCobranca, tomSugerido, saldo, situacaoVencimento } from '../lib/cobranca.js'
+import { saldo, situacaoVencimento } from '../lib/cobranca.js'
 import { nuvemAtiva } from '../lib/supabase.js'
 import { soltarConfete } from '../components/Confete.jsx'
 import { dinheiro, totais, linkWhatsApp, dataBR } from '../lib/formato.js'
@@ -18,6 +18,7 @@ import Contrato from '../components/Contrato.jsx'
 import LembreteParte from '../components/LembreteParte.jsx'
 import { contratoLigado, meuAceite } from '../lib/contrato.js'
 import { parcelaDe } from '../lib/parcela.js'
+import { pagarAgora } from '../lib/entrada.js'
 
 export default function Ver({ id }) {
   const [doc, setDoc] = useState(() => pegarDoc(id))
@@ -70,14 +71,6 @@ export default function Ver({ id }) {
   }
   const presente = !recibo && (doc.status || 'rascunho') === 'rascunho' && podeGanharTeste(conta)
 
-  const cobrar = () => {
-    if (!pro) { location.hash = '/plano'; return }
-    window.open(linkWhatsApp(doc.cliente?.telefone, mensagemCobranca(doc, perfil, link, tomSugerido(doc))), '_blank')
-    const novo = { ...doc, cobradoEm: new Date().toISOString(), cobrancas: (doc.cobrancas || 0) + 1 }
-    setDoc(novo)
-    salvarDoc(novo).catch(() => {})
-  }
-
   const copiarLink = async () => {
     try { await navigator.clipboard.writeText(link); avisar('Link copiado!') } catch { setAviso(link) }
     // Copiou o link pra mandar: conta como enviado.
@@ -121,31 +114,35 @@ export default function Ver({ id }) {
             {venc.atraso !== null ? <> · <span className={`selo-venc ${venc.classe}`}>{venc.texto}</span></> : ' · combine a data de pagamento →'}
           </a>
         )}
-        {!recibo && doc.status === 'aprovado' ? (
-          <button className="botao dourado grande" onClick={cobrar}>💰 Cobrar no WhatsApp {!pro && '🔒'}</button>
-        ) : (
+        {/* Botão principal: antes de fechar, mandar; depois de fechar, cobrar. */}
+        {!recibo && doc.status === 'aprovado' && !verLembrete ? (
+          <button className="botao dourado grande" onClick={() => setVerLembrete(true)}>💰 Cobrar no WhatsApp</button>
+        ) : (recibo || doc.status !== 'aprovado') && (
           <button className="botao whatsapp grande" onClick={enviar}>Enviar no WhatsApp</button>
-        )}
-        {!recibo && doc.status !== 'pago' && !verLembrete && (
-          <button className="botao grande botao-lembrete" onClick={() => setVerLembrete(true)}>📅 Lembrete de pagamento (entrada ou parcela)</button>
-        )}
-        <div className="acoes-linha">
-          <button className="botao" onClick={copiarLink}>Copiar link</button>
-          <button className="botao" onClick={() => window.print()}>Baixar PDF</button>
-          <a className="botao" href={`#/editar/${doc.id}`}>Editar</a>
-          <a className="botao" href={`#/copiar/${doc.id}`}>Duplicar</a>
-        </div>
-        {!recibo && (
-          <div className="acoes-linha">
-            {doc.status !== 'aprovado' && doc.status !== 'pago' && <button className="botao" onClick={() => mudarStatus('aprovado')}>🤝 Marcar aprovado</button>}
-            {doc.status !== 'pago' && <button className="botao" onClick={() => mudarStatus('pago')}>💸 Marcar pago</button>}
-            {doc.status === 'aprovado' && <button className="botao" onClick={enviar}>Reenviar link</button>}
-            <a className="botao" href={`#/recibo-de/${doc.id}`}>🧾 Recibo (total ou parcela)</a>
-          </div>
         )}
         {!recibo && doc.status !== 'pago' && verLembrete && (
           <LembreteParte doc={doc} perfil={perfil} link={link} pro={pro} aoSalvar={setDoc} fechar={() => setVerLembrete(false)} />
         )}
+        {!recibo && (
+          <div className="acoes-duas">
+            {doc.status === 'aprovado'
+              ? <button className="botao" onClick={enviar}>Reenviar link</button>
+              : doc.status !== 'pago' && !verLembrete && <button className="botao botao-lembrete" onClick={() => setVerLembrete(true)}>💰 Cobrar entrada</button>}
+            <a className="botao" href={`#/recibo-de/${doc.id}`}>🧾 Fazer recibo</a>
+          </div>
+        )}
+        {!recibo && doc.status !== 'pago' && (
+          <div className="acoes-duas">
+            {doc.status !== 'aprovado' && <button className="botao" onClick={() => mudarStatus('aprovado')}>🤝 Fechou</button>}
+            <button className="botao" onClick={() => mudarStatus('pago')}>💸 Já pagou tudo</button>
+          </div>
+        )}
+        <div className="acoes-pequenas">
+          <a href={`#/editar/${doc.id}`}>Editar</a>
+          <button onClick={copiarLink}>Copiar link</button>
+          <button onClick={() => window.print()}>Baixar PDF</button>
+          <a href={`#/copiar/${doc.id}`}>Duplicar</a>
+        </div>
         {aviso && <p className="aviso">{aviso}</p>}
         {perfil.pixChave && !recibo && !tipoFinal(perfil.pixChave, perfil.pixEscolha) && <p className="erro">Sua chave Pix precisa ser conferida. Abra <a href="#/perfil">Meus dados</a> e salve de novo.</p>}
         {!perfil.pixChave && !recibo && <p className="dica">Dica: cadastre sua chave Pix em <a href="#/perfil">Meus dados</a> para o cliente pagar pelo link com QR Code.</p>}
@@ -162,7 +159,11 @@ export default function Ver({ id }) {
             : <Contrato doc={doc} perfil={perfil} aceite={aceite} />}
         </>
       )}
-      {!recibo && <PixBox perfil={perfil} valor={doc.status === 'aprovado' ? falta : total} identificador={`ORC${doc.numero}`} />}
+      {!recibo && (() => {
+        const agora = pagarAgora(doc, recebido, falta)
+        if (agora.entrada) return <PixBox perfil={perfil} valor={agora.valor} identificador={`ORC${doc.numero}`} titulo="Pagar a entrada com Pix" depois={agora.plano.resto > 0 ? `Depois: ${agora.plano.vezes}x de ${dinheiro(agora.plano.parcela)}` : ''} />
+        return <PixBox perfil={perfil} valor={doc.status === 'aprovado' ? falta : total} identificador={`ORC${doc.numero}`} />
+      })()}
 
       <button className="botao-perigo nao-imprimir" onClick={apagar}>Apagar {nomeTipo}</button>
     </section>
