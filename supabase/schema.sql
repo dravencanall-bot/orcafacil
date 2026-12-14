@@ -273,7 +273,7 @@ create function public.admin_usuarios(busca text default '')
                  pedido_id bigint, pedido_plano text, pedido_em timestamptz, nome text,
                  telefone text, profissao text, cidade text, ultimo_acesso timestamptz,
                  total_orcamentos integer, total_recibos integer, total_pago numeric, vezes_pagou integer,
-                 pedidos_recusados integer)
+                 pedidos_recusados integer, contrato_pro_em timestamptz)
   language plpgsql stable security definer set search_path = public, auth as $$
 begin
   if not public.eh_admin() then raise exception 'SEM_PERMISSAO'; end if;
@@ -285,7 +285,8 @@ begin
            (select count(*)::int from public.docs d where d.user_id = u.id and d.tipo = 'recibo'),
            (select coalesce(sum(g.valor), 0) from public.pagamentos g where g.user_id = u.id and g.status = 'approved'),
            (select count(*)::int from public.pagamentos g where g.user_id = u.id and g.status = 'approved'),
-           (select count(*)::int from public.pedidos r where r.user_id = u.id and r.status = 'recusado')
+           (select count(*)::int from public.pedidos r where r.user_id = u.id and r.status = 'recusado'),
+           (case when (u.raw_user_meta_data ->> 'contrato_pro_aceito_em') ~ '^\d{4}-\d{2}-\d{2}T' then (u.raw_user_meta_data ->> 'contrato_pro_aceito_em')::timestamptz end)
     from auth.users u
     left join public.assinaturas a on a.user_id = u.id
     left join public.perfis p on p.user_id = u.id
