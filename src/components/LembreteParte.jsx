@@ -53,7 +53,7 @@ export default function LembreteParte({ doc, perfil, link, pro, aoSalvar, fechar
         <p>{texto}</p>
       </details>
       <button className="botao whatsapp grande" onClick={enviar} disabled={!(v > 0)}>Mandar lembrete no WhatsApp {!pro && '🔒'}</button>
-      {codigoPix && <button className="botao-link-simples" onClick={enviarPix}>{mandouPix ? '✓ Código Pix enviado' : `📋 Mandar também o Pix copia e cola de ${dinheiro(v)}`}</button>}
+      {codigoPix && <button className="botao-link-simples" onClick={enviarPix}>{mandouPix ? '✓ Código Pix enviado' : `📋 Mandar o Pix copia e cola sozinho (mais fácil de copiar)`}</button>}
     </div>
   )
 }

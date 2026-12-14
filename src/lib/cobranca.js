@@ -131,6 +131,13 @@ export function usarLembreteGratis() {
   try { localStorage.setItem(CHAVE_LEMBRETE_GRATIS, mesAgora()) } catch { /* sem espaço */ }
 }
 
+// Chave Pix + nome + o Pix copia e cola com o valor, tudo dentro da mensagem.
+function textoPix(perfil, codigo) {
+  if (!perfil.pixChave) return ''
+  const nome = perfil.pixNome || perfil.nome
+  return `\n\nChave Pix: ${perfil.pixChave}${nome ? `\nEm nome de: ${nome}` : ''}${codigo ? `\n\nPix copia e cola (já com o valor):\n${codigo}` : ''}`
+}
+
 // ── Lembrete de pagamento de uma parte (entrada, 1ª parcela...) ──
 // Ex.: marceneiro que cobra 50% de entrada. Valor e chave Pix vão escritos na mensagem.
 export const PARTES = ['Entrada', '1ª parcela', '2ª parcela', '3ª parcela', 'Última parcela']
@@ -154,7 +161,7 @@ export function mensagemParte(doc, perfil, link, { valor, rotulo }) {
   const num = String(doc.numero).padStart(4, '0')
   const { total } = totais(doc)
   const ref = referencia(rotulo)
-  const pix = perfil.pixChave ? `\n\nChave Pix: ${perfil.pixChave}${perfil.pixNome || perfil.nome ? `\nEm nome de: ${perfil.pixNome || perfil.nome}` : ''}` : ''
+  const pix = textoPix(perfil, valor > 0 ? pixDaParte(doc, perfil, valor) : null)
   return `Olá${nome ? ', ' + nome : ''}! Tudo bem? 😊\n\n*Lembrete de pagamento*\nValor: *${dinheiro(valor)}*\nReferente ${ref ? ref + ' do' : 'ao'} orçamento nº ${num} (valor total ${dinheiro(total)})${pix}\n\nDetalhes do orçamento:\n${link}\n\nQuando fizer, me manda o comprovante, por favor. Obrigado!\n${perfil.nome}`
 }
 
@@ -175,7 +182,7 @@ export function mensagemAvulsa(perfil, { nome, descricao, total, valor, rotulo }
   const linhaRef = ref || sobre
     ? `\nReferente ${ref || 'ao'}${sobre ? `${ref ? ' do serviço' : ' serviço'}: ${sobre}` : ' do serviço'}${total > valor ? ` (valor total ${dinheiro(total)})` : ''}`
     : ''
-  const pix = perfil.pixChave ? `\n\nChave Pix: ${perfil.pixChave}${perfil.pixNome || perfil.nome ? `\nEm nome de: ${perfil.pixNome || perfil.nome}` : ''}` : ''
+  const pix = textoPix(perfil, valor > 0 ? pixAvulso(perfil, valor) : null)
   return `Olá${primeiro ? ', ' + primeiro : ''}! Tudo bem? 😊\n\n*Lembrete de pagamento*\nValor: *${dinheiro(valor)}*${linhaRef}${pix}\n\nQuando fizer, me manda o comprovante, por favor. Obrigado!\n${perfil.nome || ''}`.trim()
 }
 
