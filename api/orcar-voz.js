@@ -11,7 +11,8 @@ import { custoEmDolar, comReserva } from './_ia.js'
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
 const SUPABASE_CHAVE = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY
 // Dá pra trocar o modelo sem mexer no código, pela variável IA_MODELO_VOZ na Vercel.
-const MODELO = process.env.IA_MODELO_VOZ || process.env.IA_MODELO || 'claude-opus-5-5'
+// Padrão: Haiku 5.5, o mais barato (~R$0,002 por áudio), que dá conta de arrumar a fala em itens.
+const MODELO = process.env.IA_MODELO_VOZ || 'claude-haiku-5-5'
 
 const FORMATO = {
   type: 'object',

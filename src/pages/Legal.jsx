@@ -179,7 +179,7 @@ export function Privacidade() {
       <ul>
         <li><strong>Supabase:</strong> banco de dados e login (servidores no Brasil, em São Paulo).</li>
         <li><strong>Vercel:</strong> hospedagem do site (servidores que podem ficar fora do Brasil).</li>
-        <li><strong>Anthropic:</strong> só quando você usa o orçamento por foto com IA. As fotos e o texto vão para a IA gerar a sugestão; nós não guardamos as fotos. A Anthropic fica nos Estados Unidos.</li>
+        <li><strong>Anthropic:</strong> só quando você usa os recursos com IA (orçamento por foto, áudio que a IA arruma e o &quot;Fala que eu monto&quot;). As fotos e o texto vão para a IA gerar a sugestão; nós não guardamos as fotos. A Anthropic fica nos Estados Unidos.</li>
         <li><strong>Reconhecimento de voz do seu celular:</strong> quando você usa &quot;Falar o orçamento&quot;, o áudio é transformado em texto pelo próprio navegador (Google, Apple ou outro, conforme o aparelho), segundo as regras de privacidade deles. Nós recebemos só o texto, e o áudio não é guardado pelo app.</li>
         <li><strong>WhatsApp:</strong> quando você toca em enviar pelo WhatsApp, a mensagem sai pelo seu próprio WhatsApp.</li>
         <li><strong>Seu cliente:</strong> quem tem o link de um orçamento vê o que está nele (seus dados profissionais, chave Pix, itens, valores e dados do cliente). Mande o link só para quem deve ver.</li>

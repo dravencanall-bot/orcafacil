@@ -8,7 +8,8 @@ import { custoEmDolar, comReserva } from './_ia.js'
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
 const SUPABASE_CHAVE = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY
-const MODELO = process.env.IA_MODELO || 'claude-opus-5-5'
+// Padrão: Sonnet 5.5 (bom pra olhar foto e estimar preço, ~R$0,15 por uso). Dá pra trocar sem código pela variável IA_MODELO na Vercel.
+const MODELO = process.env.IA_MODELO || 'claude-sonnet-5-5'
 const MAX_FOTOS = 6
 
 // Formato exato da resposta que pedimos para a IA.
