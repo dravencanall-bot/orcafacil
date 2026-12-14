@@ -1266,3 +1266,9 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .papel-totais .papel-entrada { font-weight: 700; color: var(--cor); }
 .papel-totais .papel-restante { color: #475569; }
 .pix-depois { margin: -4px 0 8px; color: #475569; font-weight: 600; }
+
+/* Tela do orçamento mais limpa */
+.acoes-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.acoes-duas > :only-child { grid-column: 1 / -1; }
+.acoes-pequenas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; padding: 4px 0; }
+.acoes-pequenas a, .acoes-pequenas button { background: none; border: 0; padding: 6px 2px; font: inherit; font-size: .92rem; color: var(--verde); font-weight: 600; text-decoration: underline; cursor: pointer; }

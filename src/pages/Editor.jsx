@@ -104,7 +104,6 @@ function ParteParcela({ doc, set, total }) {
       </div>
       {p.ligada && (
         <div className="parcela-caixa surgir">
-          <p className="dica">Nos serviços, deixe o <strong>valor total</strong> do serviço. Aqui você diz só o que o cliente pagou agora.</p>
           <span className="rotulo-campo">Que parte é essa?</span>
           <Rapidos opcoes={RAPIDO_PARCELA} valor={p.rotulo} escolher={(v) => mudar('rotulo', v)} />
           <label>Ou escreva do seu jeito<input value={p.rotulo || ''} onChange={(e) => mudar('rotulo', e.target.value)} placeholder="Ex.: 2ª de 3" maxLength={40} /></label>
@@ -147,7 +146,7 @@ function ParteEntrada({ doc, set, total }) {
     <div className="parte-entrada">
       <label className="interruptor">
         <input type="checkbox" checked={ligado} onChange={(e) => set('plano', e.target.checked ? { entrada: total > 0 ? pct(50) : '', parcelas: '1' } : undefined)} />
-        <span><strong>Tem entrada?</strong> O cliente paga a entrada pelo Pix do link e o resto depois</span>
+        <span><strong>Tem entrada?</strong> O Pix do link cobra só a entrada</span>
       </label>
       {ligado && (
         <div className="parcela-caixa surgir">
@@ -583,7 +582,8 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
         </>
       )}
       <label className="campo-grande">{recibo ? 'Como foi pago' : 'Como o cliente paga'}<input value={doc.pagamento} onChange={(e) => set('pagamento', e.target.value)} /></label>
-      <Rapidos opcoes={recibo ? ['Pix', 'Dinheiro', 'Cartão', 'Transferência'] : RAPIDO.pagamento} valor={doc.pagamento} escolher={(v) => set('pagamento', v)} />
+      {/* Com entrada marcada, os atalhos "50% no início..." sobram: a conta já está embaixo. */}
+      {(recibo || !doc.plano) && <Rapidos opcoes={recibo ? ['Pix', 'Dinheiro', 'Cartão', 'Transferência'] : RAPIDO.pagamento} valor={doc.pagamento} escolher={(v) => set('pagamento', v)} />}
       {!recibo && <ParteEntrada doc={doc} set={set} total={total} />}
       {!recibo && (
         <>
