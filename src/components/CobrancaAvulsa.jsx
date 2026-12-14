@@ -64,7 +64,7 @@ export default function CobrancaAvulsa({ perfil, pro, fechar }) {
         </details>
       )}
       <button className="botao whatsapp grande" onClick={enviar} disabled={!pronto}>Mandar no WhatsApp {!pro && '🔒'}</button>
-      {codigoPix && <button className="botao-link-simples" onClick={enviarPix}>{mandouPix ? '✓ Código Pix enviado' : `📋 Mandar também o Pix copia e cola de ${dinheiro(valor)}`}</button>}
+      {codigoPix && <button className="botao-link-simples" onClick={enviarPix}>{mandouPix ? '✓ Código Pix enviado' : `📋 Mandar o Pix copia e cola sozinho (mais fácil de copiar)`}</button>}
       {(mandou || pronto) && <button className="botao" onClick={fazerRecibo}>🧾 O cliente pagou? Fazer o recibo</button>}
     </div>
   )
