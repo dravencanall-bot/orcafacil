@@ -8,6 +8,7 @@ import { useAberturas } from '../lib/aberturas.js'
 import { soltarConfete } from '../components/Confete.jsx'
 import Cadeado from '../components/Cadeado.jsx'
 import CampoDinheiro from '../components/CampoDinheiro.jsx'
+import LembreteParte from '../components/LembreteParte.jsx'
 
 const dias = (n) => (n <= 0 ? 'hoje' : n === 1 ? 'há 1 dia' : `há ${n} dias`)
 const vezes = (n) => (n === 1 ? '1 vez' : `${n} vezes`)
@@ -17,6 +18,7 @@ function Linha({ item, perfil, modo, pro, aoMudar, visto }) {
   const [tom, setTom] = useState(() => tomSugerido(d))
   const [parte, setParte] = useState(null) // valor digitado em "Recebi uma parte"
   const [mandouPix, setMandouPix] = useState(false)
+  const [verParte, setVerParte] = useState(false)
   const link = linkPublico(d, perfil)
   const texto = modo === 'cobrar' ? mensagemCobranca(d, perfil, link, tom) : mensagemLembrete(d, perfil, link)
   const { total, recebido, falta } = saldo(d)
@@ -105,8 +107,10 @@ function Linha({ item, perfil, modo, pro, aoMudar, visto }) {
         <div className="acoes-linha secundarias">
           {codigoPix && <button className="botao-link-simples" onClick={enviarPix}>{mandouPix ? '✓ Código Pix enviado' : '📋 Mandar o Pix copia e cola'}</button>}
           {parte === null && <button className="botao-link-simples" onClick={() => setParte('')}>Recebi uma parte</button>}
+          {!verParte && <button className="botao-link-simples" onClick={() => setVerParte(true)}>📅 Cobrar só uma parte (entrada/parcela)</button>}
         </div>
       )}
+      {modo === 'cobrar' && verParte && <LembreteParte doc={d} perfil={perfil} link={link} pro={pro} aoSalvar={aoMudar} fechar={() => setVerParte(false)} />}
       {parte !== null && (
         <div className="parte-campo">
           <CampoDinheiro autoFocus placeholder="Quanto pagou? Ex.: 150" valor={parte} mudar={setParte} onKeyDown={(e) => e.key === 'Enter' && registrarParte()} />

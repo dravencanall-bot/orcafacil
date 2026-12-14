@@ -118,9 +118,9 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
           <div><span>Desconto</span><span>− {dinheiro(desconto)}</span></div>
         </>)}
         {parcela ? (<>
-          <div className="papel-total-servico"><span>Valor total do serviço</span><span>{dinheiro(total)}</span></div>
+          <div className="papel-total-servico"><span>Valor total</span><span>{dinheiro(total)}</span></div>
           {parcela.antes > 0 && <div><span>Já pago antes</span><span>{dinheiro(parcela.antes)}</span></div>}
-          <div className="papel-total"><span>Recebido agora</span><span>{dinheiro(parcela.agora)}</span></div>
+          <div className="papel-total"><span>Valor{parcela.rotulo ? <small className="papel-ref"> referente {referenciaParcela(parcela.rotulo)}</small> : ' recebido'}</span><span>{dinheiro(parcela.agora)}</span></div>
           {parcela.falta > 0
             ? <div className="papel-falta"><span>Falta pagar</span><span>{dinheiro(parcela.falta)}</span></div>
             : <div className="papel-quitado"><span>Serviço quitado</span><span>✓</span></div>}

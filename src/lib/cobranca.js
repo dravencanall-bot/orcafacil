@@ -130,3 +130,38 @@ export function lembreteGratisDisponivel() {
 export function usarLembreteGratis() {
   try { localStorage.setItem(CHAVE_LEMBRETE_GRATIS, mesAgora()) } catch { /* sem espaço */ }
 }
+
+// ── Lembrete de pagamento de uma parte (entrada, 1ª parcela...) ──
+// Ex.: marceneiro que cobra 50% de entrada. Valor e chave Pix vão escritos na mensagem.
+export const PARTES = ['Entrada', '1ª parcela', '2ª parcela', '3ª parcela', 'Última parcela']
+
+// Sugestão: se ainda não pagou nada e o combinado fala em entrada/%, metade; senão, o que falta.
+export function parteSugerida(doc) {
+  const { total, recebido, falta } = saldo(doc)
+  if (recebido <= 0 && /%|entrada|parcel|sinal/i.test(doc.pagamento || '') && total > 0) return { rotulo: 'Entrada', valor: Math.round((total / 2) * 100) / 100 }
+  return { rotulo: recebido > 0 ? 'Última parcela' : '', valor: falta }
+}
+
+const referencia = (rotulo) => {
+  const r = (rotulo || '').trim()
+  if (!r) return ''
+  const artigo = /^(entrada|\d+ª|última|parcela)/i.test(r) ? 'à' : /^(sinal|pagamento|adiantamento)/i.test(r) ? 'ao' : 'a'
+  return `${artigo} ${r.charAt(0).toLowerCase()}${r.slice(1)}`
+}
+
+export function mensagemParte(doc, perfil, link, { valor, rotulo }) {
+  const nome = (doc.cliente?.nome || '').split(' ')[0]
+  const num = String(doc.numero).padStart(4, '0')
+  const { total } = totais(doc)
+  const ref = referencia(rotulo)
+  const pix = perfil.pixChave ? `\n\nChave Pix: ${perfil.pixChave}${perfil.pixNome || perfil.nome ? `\nEm nome de: ${perfil.pixNome || perfil.nome}` : ''}` : ''
+  return `Olá${nome ? ', ' + nome : ''}! Tudo bem? 😊\n\n*Lembrete de pagamento*\nValor: *${dinheiro(valor)}*\nReferente ${ref ? ref + ' do' : 'ao'} orçamento nº ${num} (valor total ${dinheiro(total)})${pix}\n\nDetalhes do orçamento:\n${link}\n\nQuando fizer, me manda o comprovante, por favor. Obrigado!\n${perfil.nome}`
+}
+
+// Pix copia e cola com o valor da parte.
+export function pixDaParte(doc, perfil, valor) {
+  return gerarPix({
+    chave: perfil.pixChave, tipo: perfil.pixEscolha, nome: perfil.pixNome || perfil.nome,
+    cidade: perfil.cidade, valor, identificador: `ORC${doc.numero}`,
+  })
+}
