@@ -26,10 +26,11 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
     { titulo: 'Materiais', itens: preenchidos.filter((i) => i.tipo === 'material') },
   ].filter((g) => g.itens.length).map((g) => ({ ...g, soma: g.itens.reduce((s, i) => s + lerNumero(i.qtd) * lerNumero(i.valor), 0) }))
   const condicoes = [
-    ['Pagamento', doc.pagamento],
-    ['Aceito', textoAceito(perfil)],
+    // Recibo é só de valor: mostra só como foi pago (sem garantia, prazo, validade).
+    [recibo ? 'Forma de pagamento' : 'Pagamento', doc.pagamento],
+    !recibo && ['Aceito', textoAceito(perfil)],
     !recibo && ['Prazo de execução', doc.prazo],
-    ['Garantia', doc.garantia],
+    !recibo && ['Garantia', doc.garantia],
     !recibo && validade && ['Validade', `Até ${dataBR(validade)}`],
   ].filter((c) => c && c[1])
 

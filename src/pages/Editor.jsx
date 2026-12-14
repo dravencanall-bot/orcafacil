@@ -196,7 +196,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     }
     if (deOrcamento) {
       const o = pegarDoc(deOrcamento)
-      if (o) return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, garantia: o.garantia || '', origem: o.id, estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, parcela: parcelaSugerida(o) }
+      if (o) return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, origem: o.id, estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, parcela: parcelaSugerida(o) }
     }
     return docNovo(tipo)
   })
@@ -519,8 +519,12 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
           <Rapidos opcoes={RAPIDO.prazo} valor={doc.prazo} escolher={(v) => set('prazo', v)} />
         </>
       )}
-      <label className="campo-grande">Garantia<input value={doc.garantia || ''} onChange={(e) => set('garantia', e.target.value)} placeholder="Ex.: 90 dias na instalação" /></label>
-      <Rapidos opcoes={RAPIDO.garantia} valor={doc.garantia} escolher={(v) => set('garantia', v)} />
+      {!recibo && (
+        <>
+          <label className="campo-grande">Garantia<input value={doc.garantia || ''} onChange={(e) => set('garantia', e.target.value)} placeholder="Ex.: 90 dias na instalação" /></label>
+          <Rapidos opcoes={RAPIDO.garantia} valor={doc.garantia} escolher={(v) => set('garantia', v)} />
+        </>
+      )}
       <label className="campo-grande">{recibo ? 'Como foi pago' : 'Como o cliente paga'}<input value={doc.pagamento} onChange={(e) => set('pagamento', e.target.value)} /></label>
       <Rapidos opcoes={recibo ? ['Pix', 'Dinheiro', 'Cartão', 'Transferência'] : RAPIDO.pagamento} valor={doc.pagamento} escolher={(v) => set('pagamento', v)} />
       {!recibo && (
