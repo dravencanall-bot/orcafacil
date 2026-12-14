@@ -1259,3 +1259,4 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .lembrete-parte { min-width: 0; }
 .lembrete-parte .previa-msg p { overflow-wrap: anywhere; }
 .lembrete-parte label.campo-grande { color: var(--texto); font-weight: 700; }
+.botao.botao-lembrete { background: #fffbeb; border-color: #fcd34d; color: #92400e; font-weight: 700; }
