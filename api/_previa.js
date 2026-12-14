@@ -68,7 +68,9 @@ export function montarPrevia(dados, origem, id) {
   const recibo = doc.tipo === 'recibo'
   const nome = String(perfil.nome || '').trim().slice(0, 80)
   const num = String(doc.numero || 1).padStart(4, '0')
-  const valor = total(doc)
+  // Recibo de parcela: a prévia mostra o que foi pago agora, não o total do serviço.
+  const parcela = recibo && doc.parcela?.ligada ? Math.min(Math.max(numero(doc.parcela.valor), 0), total(doc)) : null
+  const valor = parcela ?? total(doc)
   const titulo = `${recibo ? 'Recibo' : 'Orçamento'} nº ${num}${nome ? ` · ${nome}` : ''}`
   const acao = recibo ? 'Toque para ver o recibo.' : 'Toque para ver e aprovar.'
   const descricao = `${valor > 0 ? `${recibo ? 'Valor' : 'Total'} ${reais(valor)} · ` : ''}${acao}`

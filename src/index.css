@@ -93,6 +93,11 @@ h1 { font-size: 1.4rem; margin: 8px 0 16px; }
 .papel-titulo { font-weight: 800; letter-spacing: .08em; color: var(--cor); font-size: 1.05rem; }
 .papel-cliente { margin: 16px 0; }
 .papel-declaracao { margin: 18px 0; line-height: 1.6; }
+/* Recibo de parcela */
+.papel-parcela-selo { display: inline-block; margin: 4px 0 2px; padding: 2px 10px; border: 1.5px solid currentColor; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.papel-totais .papel-total-servico { color: #475569; }
+.papel-totais .papel-falta { font-weight: 700; color: #b45309; }
+.papel-totais .papel-quitado { font-weight: 700; color: #15803d; }
 .rotulo { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); font-weight: 700; }
 .papel-itens { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .92rem; }
 .papel-itens th { text-align: left; font-size: .72rem; text-transform: uppercase; color: var(--suave); border-bottom: 1px solid var(--borda); padding: 6px 4px; }
@@ -1234,3 +1239,13 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .contrato-completo summary { cursor: pointer; font-weight: 600; color: var(--verde); }
 .contrato-completo .legal { padding-bottom: 0; font-size: .92rem; }
 @media print { .contrato-pro { max-width: none; } .contrato-pro h2 { break-after: avoid; } }
+
+/* Recibo de parcela (editor) */
+.parte-parcela { margin-bottom: 14px; }
+.parcela-escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.parcela-escolha .chip { min-height: 52px; font-size: 1rem; font-weight: 700; white-space: normal; line-height: 1.2; border-radius: 14px; }
+.parcela-caixa { border: 1.5px solid var(--borda, #e2e8f0); border-radius: 16px; padding: 12px 14px; background: #f8fafc; }
+.parcela-conta { margin-top: 10px; border-radius: 12px; background: #fff; border: 1px solid #e2e8f0; padding: 8px 12px; }
+.parcela-conta div { display: flex; justify-content: space-between; padding: 4px 0; }
+.parcela-conta .falta { color: #b45309; font-weight: 700; border-top: 1px dashed #e2e8f0; margin-top: 4px; padding-top: 8px; }
+.parcela-conta .quitado { color: #15803d; font-weight: 700; border-top: 1px dashed #e2e8f0; margin-top: 4px; padding-top: 8px; }

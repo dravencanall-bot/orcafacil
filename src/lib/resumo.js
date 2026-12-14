@@ -1,5 +1,6 @@
 // Números do mês: quanto orçou, fechou e recebeu.
 import { saldo } from './cobranca.js'
+import { parcelaDe, valorRecibo } from './parcela.js'
 import { totais } from './formato.js'
 
 export const mesDe = (iso) => (iso || '').slice(0, 7)
@@ -29,9 +30,14 @@ export function resumoDoMes(docs, mes) {
 
   const orcados = orc.filter((d) => mesDe(d.data) === mes)
   const fechados = orc.filter((d) => ['aprovado', 'pago'].includes(d.status) && quandoFechou(d) === mes)
+  // Recibos de parcela (entrada, 1ª parcela...) contam no mês em que cada parte foi paga.
+  // O orçamento pago, nesse caso, só soma o que ficou sem recibo de parcela.
+  const parcelasDe = {}
+  for (const d of docs) if (d.origem && parcelaDe(d)) parcelasDe[d.origem] = (parcelasDe[d.origem] || 0) + valorRecibo(d)
   const recebidosOrc = orc.filter((d) => d.status === 'pago' && quandoPagou(d) === mes)
-  // Recibo feito a partir de um orçamento já marcado como pago não conta duas vezes.
-  const recibos = docs.filter((d) => d.tipo === 'recibo' && mesDe(d.data) === mes && !pagos.has(d.origem))
+  const somaOrc = recebidosOrc.reduce((s, d) => s + Math.max(totais(d).total - (parcelasDe[d.id] || 0), 0), 0)
+  // Recibo (do valor todo) feito a partir de um orçamento já marcado como pago não conta duas vezes.
+  const recibos = docs.filter((d) => d.tipo === 'recibo' && mesDe(d.data) === mes && (parcelaDe(d) || !pagos.has(d.origem)))
   const aReceber = orc.filter((d) => d.status === 'aprovado')
 
   const servicos = {}
@@ -43,7 +49,7 @@ export function resumoDoMes(docs, mes) {
   return {
     orcado: soma(orcados), qtdOrcado: orcados.length,
     fechado: soma(fechados), qtdFechado: fechados.length,
-    recebido: soma(recebidosOrc) + soma(recibos), qtdRecebido: recebidosOrc.length + recibos.length,
+    recebido: somaOrc + recibos.reduce((s, d) => s + valorRecibo(d), 0), qtdRecebido: recebidosOrc.length + recibos.length,
     aReceber: aReceber.reduce((s, d) => s + saldo(d).falta, 0), qtdAReceber: aReceber.length,
     taxa: orcados.length ? Math.round((orcados.filter((d) => ['aprovado', 'pago'].includes(d.status)).length / orcados.length) * 100) : 0,
     ticket: fechados.length ? soma(fechados) / fechados.length : 0,
