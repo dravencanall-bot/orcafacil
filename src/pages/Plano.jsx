@@ -213,13 +213,14 @@ export default function Plano({ escolher }) {
         <span className="garantia-icone">🛡️</span>
         <div>
           <strong>7 dias para testar sem risco</strong>
-          <p>Não gostou? Peça o dinheiro de volta em até 7 dias depois de pagar e devolvemos tudo pelo Pix. Sem letra miúda. <a href="#/termos">Ver os Termos</a></p>
+          <p>Não gostou? Peça o dinheiro de volta em até 7 dias depois de pagar e devolvemos tudo pelo Pix. Sem letra miúda. <a href="#/contrato-pro">Ver o contrato do Pro</a></p>
         </div>
       </div>
 
       <h2 className="plano-titulo">Dúvidas</h2>
       <div className="duvidas">
         <details><summary>Como eu pago?</summary><p>Por Pix, direto no app. Você paga, toca em “Já paguei” e manda o comprovante. {AUTOMATICO ? 'O Pro libera sozinho assim que o Pix cai.' : 'Uma pessoa confere e libera, normalmente em poucas horas.'}</p></details>
+        <details><summary>Tem contrato? Quem está por trás do app?</summary><p>Tem. Antes de pagar você lê e aceita o <a href="#/contrato-pro">Contrato de Assinatura do Pro</a>, com o nome do responsável, o prazo de liberação, o horário de suporte e a garantia de 7 dias. A data e a hora do aceite ficam guardadas na sua conta.</p></details>
         <details><summary>Vai cobrar sozinho todo mês?</summary><p>Não. Não tem débito automático nem fidelidade. Perto de vencer, o app te avisa e você decide se renova.</p></details>
         <details><summary>E se eu não renovar?</summary><p>Seus orçamentos, recibos e clientes continuam salvos. Você só volta para o plano grátis, com {conta?.limite || 5} orçamentos por mês.</p></details>
         <details><summary>Já sou Pro e quero renovar antes. Perco dias?</summary><p>Não. Os dias que faltam são somados ao novo período.</p></details>
