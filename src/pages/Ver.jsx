@@ -126,6 +126,9 @@ export default function Ver({ id }) {
         ) : (
           <button className="botao whatsapp grande" onClick={enviar}>Enviar no WhatsApp</button>
         )}
+        {!recibo && doc.status !== 'pago' && !verLembrete && (
+          <button className="botao grande botao-lembrete" onClick={() => setVerLembrete(true)}>📅 Lembrete de pagamento (entrada ou parcela)</button>
+        )}
         <div className="acoes-linha">
           <button className="botao" onClick={copiarLink}>Copiar link</button>
           <button className="botao" onClick={() => window.print()}>Baixar PDF</button>
@@ -138,7 +141,6 @@ export default function Ver({ id }) {
             {doc.status !== 'pago' && <button className="botao" onClick={() => mudarStatus('pago')}>💸 Marcar pago</button>}
             {doc.status === 'aprovado' && <button className="botao" onClick={enviar}>Reenviar link</button>}
             <a className="botao" href={`#/recibo-de/${doc.id}`}>🧾 Recibo (total ou parcela)</a>
-            {doc.status !== 'pago' && !verLembrete && <button className="botao" onClick={() => setVerLembrete(true)}>📅 Lembrete de pagamento</button>}
           </div>
         )}
         {!recibo && doc.status !== 'pago' && verLembrete && (
