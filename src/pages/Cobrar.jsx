@@ -10,6 +10,8 @@ import Cadeado from '../components/Cadeado.jsx'
 import CampoDinheiro from '../components/CampoDinheiro.jsx'
 import LembreteParte from '../components/LembreteParte.jsx'
 import CobrancaAvulsa from '../components/CobrancaAvulsa.jsx'
+import ListaAvulsas from '../components/ListaAvulsas.jsx'
+import { lerCobrancas } from '../lib/cobrancasAvulsas.js'
 
 const dias = (n) => (n <= 0 ? 'hoje' : n === 1 ? 'há 1 dia' : `há ${n} dias`)
 const vezes = (n) => (n === 1 ? '1 vez' : `${n} vezes`)
@@ -127,7 +129,7 @@ function Linha({ item, perfil, modo, pro, aoMudar, visto }) {
 export default function Cobrar() {
   const pro = usePro()
   const perfil = lerPerfil()
-  const [, setVersao] = useState(0)
+  const [versao, setVersao] = useState(0)
   const [avulsa, setAvulsa] = useState(false)
   const { mapa } = useAberturas()
   const { cobrar, lembrar, totalCobrar, atrasados, vencemHoje } = paraCobrar(listarDocs())
@@ -176,9 +178,11 @@ export default function Cobrar() {
     <section className="pagina">
       <h1>Cobrar e lembrar</h1>
       {avulsa
-        ? <CobrancaAvulsa perfil={perfil} pro={pro} fechar={() => setAvulsa(false)} />
+        ? <CobrancaAvulsa perfil={perfil} pro={pro} fechar={() => setAvulsa(false)} aoSalvar={atualizar} />
         : <button className="botao grande botao-lembrete" onClick={() => setAvulsa(true)}>➕ Cobrança avulsa (sem orçamento no app)</button>}
+      <ListaAvulsas perfil={perfil} pro={pro} versao={versao} aoMudar={atualizar} />
       {nada ? (
+        lerCobrancas().length > 0 ? null :
         <div className="vazio-bonito">
           <div className="vazio-emoji">🎉</div>
           <strong>Ninguém para cobrar agora</strong>

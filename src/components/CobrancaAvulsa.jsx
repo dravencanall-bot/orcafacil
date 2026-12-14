@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { PARTES, mensagemAvulsa, pixAvulso, CHAVE_RECIBO_RASCUNHO } from '../lib/cobranca.js'
 import { dinheiro, lerNumero, linkWhatsApp, valorNoCampo } from '../lib/formato.js'
 import CampoDinheiro from './CampoDinheiro.jsx'
+import { guardarCobranca } from '../lib/cobrancasAvulsas.js'
 
 // Cobrança avulsa: sem orçamento no app. Nome, WhatsApp, o que é, total, quanto cobrar agora
 // (entrada ou parcela) e manda no WhatsApp com a chave Pix. Depois dá pra fazer o recibo.
-export default function CobrancaAvulsa({ perfil, pro, fechar }) {
+export default function CobrancaAvulsa({ perfil, pro, fechar, aoSalvar }) {
   const [f, setF] = useState({ nome: '', telefone: '', descricao: '', total: '', valor: '', rotulo: 'Entrada' })
   const [mandou, setMandou] = useState(false)
+  const [idSalvo, setIdSalvo] = useState(null)
   const [mandouPix, setMandouPix] = useState(false)
   const mudar = (campo, v) => setF((x) => ({ ...x, [campo]: v }))
   const total = lerNumero(f.total)
@@ -21,6 +23,9 @@ export default function CobrancaAvulsa({ perfil, pro, fechar }) {
     if (!pronto) return
     window.open(linkWhatsApp(f.telefone, texto), '_blank')
     setMandou(true)
+    // Fica salva na lista do Cobrar, pra marcar como pago e fazer o recibo depois.
+    guardarCobranca({ id: idSalvo, ...f, total: total || valor, valor, lembradoEm: new Date().toISOString() })
+      .then((c) => { setIdSalvo(c.id); aoSalvar?.() })
   }
   const enviarPix = () => {
     if (!pro) { location.hash = '/plano'; return }
