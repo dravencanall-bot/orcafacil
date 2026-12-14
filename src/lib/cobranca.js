@@ -165,3 +165,26 @@ export function pixDaParte(doc, perfil, valor) {
     cidade: perfil.cidade, valor, identificador: `ORC${doc.numero}`,
   })
 }
+
+// ── Cobrança avulsa (sem orçamento no app) ──
+// Pra quem faz orçamento/contrato fora do app e só quer cobrar a entrada pelo WhatsApp com o Pix.
+export function mensagemAvulsa(perfil, { nome, descricao, total, valor, rotulo }) {
+  const primeiro = (nome || '').trim().split(' ')[0]
+  const ref = referencia(rotulo)
+  const sobre = (descricao || '').trim()
+  const linhaRef = ref || sobre
+    ? `\nReferente ${ref || 'ao'}${sobre ? `${ref ? ' do serviço' : ' serviço'}: ${sobre}` : ' do serviço'}${total > valor ? ` (valor total ${dinheiro(total)})` : ''}`
+    : ''
+  const pix = perfil.pixChave ? `\n\nChave Pix: ${perfil.pixChave}${perfil.pixNome || perfil.nome ? `\nEm nome de: ${perfil.pixNome || perfil.nome}` : ''}` : ''
+  return `Olá${primeiro ? ', ' + primeiro : ''}! Tudo bem? 😊\n\n*Lembrete de pagamento*\nValor: *${dinheiro(valor)}*${linhaRef}${pix}\n\nQuando fizer, me manda o comprovante, por favor. Obrigado!\n${perfil.nome || ''}`.trim()
+}
+
+export function pixAvulso(perfil, valor) {
+  return gerarPix({
+    chave: perfil.pixChave, tipo: perfil.pixEscolha, nome: perfil.pixNome || perfil.nome,
+    cidade: perfil.cidade, valor, identificador: 'COBRANCA',
+  })
+}
+
+// Rascunho pra abrir o recibo já preenchido depois da cobrança avulsa.
+export const CHAVE_RECIBO_RASCUNHO = 'of_recibo_rascunho'

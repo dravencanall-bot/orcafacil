@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ErroLimite, listarDocs, pegarDoc, salvarDoc, comStatus, novoId, proximoNumero, servicosUsados, ultimoValor, ultimoDetalhe, lerPerfil, salvarPerfil } from '../lib/dados.js'
 import { reduzirImagem } from '../lib/imagem.js'
 import { dinheiro, hojeISO, totais, lerNumero, valorNoCampo } from '../lib/formato.js'
 import { parcelaDe, RAPIDO_PARCELA } from '../lib/parcela.js'
-import { saldo } from '../lib/cobranca.js'
+import { saldo, CHAVE_RECIBO_RASCUNHO } from '../lib/cobranca.js'
 import { ir } from '../lib/navegar.js'
 import { atualizarConta } from '../lib/conta.js'
 import BuscaModelos from '../components/BuscaModelos.jsx'
@@ -198,8 +198,24 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
       const o = pegarDoc(deOrcamento)
       if (o) return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, origem: o.id, estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, parcela: parcelaSugerida(o) }
     }
+    if (tipo === 'recibo') {
+      // Veio da "Cobrança avulsa" do Cobrar: cliente, o que é, total e a parte paga já preenchidos.
+      let r = null
+      try { r = JSON.parse(localStorage.getItem(CHAVE_RECIBO_RASCUNHO) || 'null') } catch { /* */ }
+      if (r) {
+        const parte = r.valor > 0 && r.valor < r.total
+        return {
+          ...docNovo('recibo'),
+          cliente: { nome: r.nome || '', telefone: r.telefone || '', endereco: '' },
+          itens: [{ desc: r.descricao || 'Serviço', qtd: '1', valor: valorNoCampo(r.total), tipo: 'servico' }],
+          ...(parte ? { parcela: { ligada: true, rotulo: r.rotulo || '', antes: '', valor: valorNoCampo(r.valor) } } : {}),
+        }
+      }
+    }
     return docNovo(tipo)
   })
+  // O rascunho da cobrança avulsa só vale uma vez.
+  useEffect(() => { try { localStorage.removeItem(CHAVE_RECIBO_RASCUNHO) } catch { /* */ } }, [])
   const perfil = lerPerfil()
   const pro = usePro()
   const [erro, setErro] = useState('')
