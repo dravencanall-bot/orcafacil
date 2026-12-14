@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { textoAceito } from '../lib/pagamento.js'
 import { dinheiro, dataBR, somarDias, totais, lerNumero, porExtenso, formatarTelefone } from '../lib/formato.js'
 import { ESTILOS, estiloFinal } from '../lib/estilos.js'
+import { parcelaDe, referenciaParcela } from '../lib/parcela.js'
 
 export { ESTILOS }
 
@@ -13,6 +14,8 @@ export { ESTILOS }
 export default function Documento({ doc, perfil, marca = true, pro = false, espiar, convite }) {
   const { subtotal, desconto, total } = totais(doc)
   const recibo = doc.tipo === 'recibo'
+  // Recibo de parcela: os itens mostram o serviço todo, mas o recibo vale só pelo que foi pago agora.
+  const parcela = parcelaDe(doc)
   const cor = doc.cor || perfil.cor || '#0f766e'
   const estilo = espiar && ESTILOS[espiar] ? espiar : estiloFinal(doc.estilo || perfil.estilo, pro)
   const verFornecedor = doc.mostrarFornecedor !== false
@@ -45,12 +48,19 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
         </div>
         <div className="papel-tipo">
           <div className="papel-titulo">{recibo ? 'RECIBO' : 'ORÇAMENTO'}</div>
+          {parcela?.rotulo && <div className="papel-parcela-selo">{parcela.rotulo}</div>}
           <div>Nº {String(doc.numero || 1).padStart(4, '0')}</div>
           <div>{dataBR(doc.data)}</div>
         </div>
       </div>
 
-      {recibo ? (
+      {parcela ? (
+        <p className="papel-declaracao">
+          Recebi de <strong>{doc.cliente?.nome || '________'}</strong> a quantia de{' '}
+          <strong>{dinheiro(parcela.agora)}</strong> ({porExtenso(parcela.agora)}), referente{' '}
+          {referenciaParcela(parcela.rotulo)} do serviço abaixo, no valor total de {dinheiro(total)}.
+        </p>
+      ) : recibo ? (
         <p className="papel-declaracao">
           Recebi de <strong>{doc.cliente?.nome || '________'}</strong> a quantia de{' '}
           <strong>{dinheiro(total)}</strong> ({porExtenso(total)}), referente aos serviços abaixo.
@@ -107,7 +117,16 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
           <div><span>Subtotal</span><span>{dinheiro(subtotal)}</span></div>
           <div><span>Desconto</span><span>− {dinheiro(desconto)}</span></div>
         </>)}
-        <div className="papel-total"><span>Total</span><span>{dinheiro(total)}</span></div>
+        {parcela ? (<>
+          <div className="papel-total-servico"><span>Valor total do serviço</span><span>{dinheiro(total)}</span></div>
+          {parcela.antes > 0 && <div><span>Já pago antes</span><span>{dinheiro(parcela.antes)}</span></div>}
+          <div className="papel-total"><span>Recebido agora</span><span>{dinheiro(parcela.agora)}</span></div>
+          {parcela.falta > 0
+            ? <div className="papel-falta"><span>Falta pagar</span><span>{dinheiro(parcela.falta)}</span></div>
+            : <div className="papel-quitado"><span>Serviço quitado</span><span>✓</span></div>}
+        </>) : (
+          <div className="papel-total"><span>Total</span><span>{dinheiro(total)}</span></div>
+        )}
       </div>
 
       {condicoes.length > 0 && (

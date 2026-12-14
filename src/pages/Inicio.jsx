@@ -21,6 +21,7 @@ import Icone from '../components/Icone.jsx'
 import { lerCustos } from '../lib/custos.js'
 
 import { soltarConfete } from '../components/Confete.jsx'
+import { valorRecibo } from '../lib/parcela.js'
 import { nuvemAtiva } from '../lib/supabase.js'
 
 const custosFeitos = () => lerCustos().feito === true
@@ -205,7 +206,7 @@ export default function Inicio() {
                   {d.aprovadoCliente?.em ? <div className="visto aprovou">✅ aprovou {tempoAtras(d.aprovadoCliente.em)}</div>
                     : visto && <div className="visto">👀 abriu {tempoAtras(visto.ultima)}</div>}
                 </div>
-                <strong className="item-valor">{dinheiro(totais(d).total)}</strong>
+                <strong className="item-valor">{dinheiro(d.tipo === 'recibo' ? valorRecibo(d) : totais(d).total)}</strong>
               </a>
               {d.tipo !== 'recibo' && (
                 <select value={d.status || 'rascunho'} onChange={(e) => mudarStatus(d, e.target.value)} className={`status status-${d.status || 'rascunho'}`} aria-label="Situação">

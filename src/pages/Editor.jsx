@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { ErroLimite, listarDocs, pegarDoc, salvarDoc, novoId, proximoNumero, servicosUsados, ultimoValor, ultimoDetalhe, lerPerfil, salvarPerfil } from '../lib/dados.js'
+import { ErroLimite, listarDocs, pegarDoc, salvarDoc, comStatus, novoId, proximoNumero, servicosUsados, ultimoValor, ultimoDetalhe, lerPerfil, salvarPerfil } from '../lib/dados.js'
 import { reduzirImagem } from '../lib/imagem.js'
-import { dinheiro, hojeISO, totais, lerNumero } from '../lib/formato.js'
+import { dinheiro, hojeISO, totais, lerNumero, valorNoCampo } from '../lib/formato.js'
+import { parcelaDe, RAPIDO_PARCELA } from '../lib/parcela.js'
+import { saldo } from '../lib/cobranca.js'
 import { ir } from '../lib/navegar.js'
 import { atualizarConta } from '../lib/conta.js'
 import BuscaModelos from '../components/BuscaModelos.jsx'
@@ -51,6 +53,16 @@ function docNovo(tipo) {
   }
 }
 
+// Recibo feito a partir de um orçamento: se já pagaram uma parte, sugere o recibo do que falta;
+// se o combinado foi entrada/parcelas (ex.: "50% no início e 50% na entrega"), sugere o recibo da entrada.
+function parcelaSugerida(o) {
+  if (o.status === 'pago') return undefined
+  const { total, recebido, falta } = saldo(o)
+  if (recebido > 0 && falta > 0) return { ligada: true, rotulo: 'Última parcela', antes: valorNoCampo(recebido), valor: valorNoCampo(falta) }
+  if (/%|entrada|parcel|sinal/i.test(o.pagamento || '') && total > 0) return { ligada: true, rotulo: 'Entrada', antes: '', valor: valorNoCampo(total / 2) }
+  return undefined
+}
+
 // Respostas prontas: um toque e o campo está preenchido.
 const RAPIDO = {
   pagamento: ['50% no início e 50% na entrega, via Pix', 'À vista no Pix', 'Na entrega do serviço', 'Parcelado no cartão'],
@@ -65,6 +77,58 @@ function Rapidos({ opcoes, valor, escolher, sufixo = '' }) {
       {opcoes.map((o) => (
         <button type="button" key={o} className={`chip ${String(valor) === o ? 'ativo' : ''}`} onClick={() => escolher(o)}>{o}{sufixo}</button>
       ))}
+    </div>
+  )
+}
+
+// Recibo de parcela: "do valor todo" ou "de uma parte" (entrada, 1ª parcela...).
+// Os serviços continuam com o valor TOTAL; aqui a pessoa diz quanto o cliente pagou agora.
+function ParteParcela({ doc, set, total }) {
+  const p = doc.parcela || {}
+  const mudar = (campo, valor) => set('parcela', { ...p, [campo]: valor })
+  const conta = parcelaDe({ ...doc, parcela: { ...p, ligada: true } })
+  const antes = lerNumero(p.antes)
+  const passou = p.ligada && lerNumero(p.valor) > Math.max(total - antes, 0) + 0.005
+  return (
+    <div className="parte-parcela">
+      <span className="rotulo-campo">Esse recibo é de quanto?</span>
+      <div className="parcela-escolha">
+        <button type="button" className={`chip ${!p.ligada ? 'ativo' : ''}`} onClick={() => set('parcela', { ...p, ligada: false })}>Do valor todo</button>
+        <button type="button" className={`chip ${p.ligada ? 'ativo' : ''}`}
+          onClick={() => set('parcela', { rotulo: 'Entrada', antes: '', valor: total > 0 ? valorNoCampo(total / 2) : '', ...p, ligada: true })}>
+          De uma parte (entrada ou parcela)
+        </button>
+      </div>
+      {p.ligada && (
+        <div className="parcela-caixa surgir">
+          <p className="dica">Nos serviços, deixe o <strong>valor total</strong> do serviço. Aqui você diz só o que o cliente pagou agora.</p>
+          <span className="rotulo-campo">Que parte é essa?</span>
+          <Rapidos opcoes={RAPIDO_PARCELA} valor={p.rotulo} escolher={(v) => mudar('rotulo', v)} />
+          <label>Ou escreva do seu jeito<input value={p.rotulo || ''} onChange={(e) => mudar('rotulo', e.target.value)} placeholder="Ex.: 2ª de 3" maxLength={40} /></label>
+          <label className="campo-grande">Quanto o cliente pagou agora (R$)
+            <CampoDinheiro valor={p.valor} mudar={(v) => mudar('valor', v)} placeholder="0" />
+          </label>
+          {total > 0 && (
+            <div className="rapidos">
+              <button type="button" className="chip" onClick={() => mudar('valor', valorNoCampo(total / 2))}>Metade ({dinheiro(total / 2)})</button>
+              {antes > 0 && antes < total && <button type="button" className="chip" onClick={() => mudar('valor', valorNoCampo(total - antes))}>Tudo que falta ({dinheiro(total - antes)})</button>}
+            </div>
+          )}
+          <label>Já tinha pago antes (R$) <small className="opcional">(se pagou outra parte antes)</small>
+            <CampoDinheiro valor={p.antes} mudar={(v) => mudar('antes', v)} placeholder="0" />
+          </label>
+          {passou
+            ? <p className="erro">Esse valor passa do total do serviço ({dinheiro(total)}). Confira os números.</p>
+            : (
+              <div className="parcela-conta">
+                <div><span>Valor total do serviço</span><strong>{dinheiro(conta.total)}</strong></div>
+                {conta.antes > 0 && <div><span>Já pago antes</span><strong>{dinheiro(conta.antes)}</strong></div>}
+                <div><span>Recebido agora</span><strong>{dinheiro(conta.agora)}</strong></div>
+                <div className={conta.falta > 0 ? 'falta' : 'quitado'}><span>{conta.falta > 0 ? 'Falta pagar' : 'Serviço quitado'}</span><strong>{conta.falta > 0 ? dinheiro(conta.falta) : '✓'}</strong></div>
+              </div>
+            )}
+        </div>
+      )}
     </div>
   )
 }
@@ -132,7 +196,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     }
     if (deOrcamento) {
       const o = pegarDoc(deOrcamento)
-      if (o) return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, garantia: o.garantia || '', origem: o.id, estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor }
+      if (o) return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, garantia: o.garantia || '', origem: o.id, estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, parcela: parcelaSugerida(o) }
     }
     return docNovo(tipo)
   })
@@ -299,6 +363,10 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
   const problema = (n) => {
     if (n === 0 && !doc.cliente.nome.trim()) return 'Coloque o nome do cliente.'
     if (n === 1 && !doc.itens.some((i) => i.desc.trim() && lerNumero(i.valor) > 0)) return 'Coloque pelo menos um serviço com valor.'
+    if (n === 2 && recibo && doc.parcela?.ligada) {
+      if (!(lerNumero(doc.parcela.valor) > 0)) return 'Coloque quanto o cliente pagou agora.'
+      if (lerNumero(doc.parcela.valor) > Math.max(total - lerNumero(doc.parcela.antes), 0) + 0.005) return 'O valor pago passa do total do serviço. Confira os números.'
+    }
     return ''
   }
   const irPara = (n) => {
@@ -314,7 +382,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     e.preventDefault()
     if (passos && passo < PASSOS.length - 1) { irPara(passo + 1); return }
     setErro('')
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < 3; k++) {
       const p = problema(k)
       if (p) { if (passos) setPasso(k); return setErro(p) }
     }
@@ -323,7 +391,10 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
       // Observação vazia não vai pro banco.
       const final = { ...doc, itens: doc.itens.filter(preenchido).map(({ detalhe, ...i }) => (detalhe?.trim() ? { ...i, detalhe: detalhe.trim() } : i)) }
       if (!final.itens.length) final.itens = [itemVazio()]
+      // Recibo "do valor todo" não leva a parte da parcela.
+      if (final.parcela && !final.parcela.ligada) delete final.parcela
       await salvarDoc(final)
+      if (!id) await anotarNoOrcamento(final)
       atualizarConta()
       ir(`/ver/${doc.id}`)
     } catch (err) {
@@ -331,6 +402,21 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
       else setErro(err.message)
       setSalvando(false)
     }
+  }
+
+  // Recibo de parcela feito a partir do orçamento: o orçamento fica sabendo quanto já entrou
+  // (aparece "falta R$ X" na cobrança) e, se quitou, vira "pago".
+  const anotarNoOrcamento = async (r) => {
+    const p = parcelaDe(r)
+    const o = p && r.origem ? pegarDoc(r.origem) : null
+    if (!o || o.status === 'pago') return
+    try {
+      if (p.falta <= 0.005) await salvarDoc(comStatus(o, 'pago'))
+      else if (p.pagoAteAgora > lerNumero(o.recebido)) {
+        const base = ['rascunho', 'enviado'].includes(o.status || 'rascunho') ? comStatus(o, 'aprovado') : o
+        await salvarDoc({ ...base, recebido: p.pagoAteAgora })
+      }
+    } catch { /* o recibo já foi salvo; o orçamento a pessoa ajusta depois */ }
   }
 
   // ---------- partes da tela ----------
@@ -386,7 +472,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
 
   const totalCaixa = (
     <div className="total-caixa" key="total">
-      <span>Total {recibo ? 'do recibo' : 'do orçamento'}</span>
+      <span>{recibo && doc.parcela?.ligada ? 'Valor total do serviço' : `Total ${recibo ? 'do recibo' : 'do orçamento'}`}</span>
       <strong>{dinheiro(total)}</strong>
       {contaLucro?.atual && (
         <button type="button" className={`lucro-privado link ${contaLucro.atual.preco < contaLucro.minimo ? 'ruim' : ''}`} onClick={() => setCalc(true)}>
@@ -426,6 +512,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
   const parteCondicoes = (
     <fieldset key="condicoes">
       {!passos && <legend>Detalhes</legend>}
+      {recibo && <ParteParcela doc={doc} set={set} total={total} />}
       {!recibo && (
         <>
           <label className="campo-grande">Prazo pra fazer o serviço<input value={doc.prazo || ''} onChange={(e) => set('prazo', e.target.value)} placeholder="Ex.: 1 dia" /></label>
@@ -532,7 +619,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
               ))}
             </ol>
           </div>
-          <h1 className="passo-titulo" key={passo}>{PASSOS[passo].titulo}</h1>
+          <h1 className="passo-titulo" key={passo}>{recibo && PASSOS[passo].id === 'condicoes' ? 'Quanto pagou e como' : PASSOS[passo].titulo}</h1>
           <div className="passo-corpo" key={`c${passo}`}>{partes[passo]}</div>
           <button type="button" className="botao-link-simples trocar-modo" onClick={() => trocarModo('tudo')}>Prefiro ver tudo numa tela só</button>
         </>

@@ -16,6 +16,7 @@ import { useConta } from '../lib/conta.js'
 import { ganharTesteNoEnvio, podeGanharTeste, DIAS_TESTE } from '../lib/teste.js'
 import Contrato from '../components/Contrato.jsx'
 import { contratoLigado, meuAceite } from '../lib/contrato.js'
+import { parcelaDe } from '../lib/parcela.js'
 
 export default function Ver({ id }) {
   const [doc, setDoc] = useState(() => pegarDoc(id))
@@ -45,7 +46,10 @@ export default function Ver({ id }) {
   const nomeTipo = recibo ? 'recibo' : 'orçamento'
   const primeiroNome = (doc.cliente?.nome || '').split(' ')[0]
 
-  const texto = recibo
+  const parcela = parcelaDe(doc)
+  const texto = parcela
+    ? `Olá${primeiroNome ? ', ' + primeiroNome : ''}! Segue o recibo ${parcela.rotulo ? `(${parcela.rotulo.toLowerCase()}) ` : ''}de ${dinheiro(parcela.agora)}, do serviço de ${dinheiro(total)}.${parcela.falta > 0 ? ` Falta pagar: ${dinheiro(parcela.falta)}.` : ' Serviço quitado!'}\n${link}\n\nObrigado pela confiança! — ${perfil.nome}`
+    : recibo
     ? `Olá${primeiroNome ? ', ' + primeiroNome : ''}! Segue o recibo do serviço (${dinheiro(total)}):\n${link}\n\nObrigado pela confiança! — ${perfil.nome}`
     : `Olá${primeiroNome ? ', ' + primeiroNome : ''}! Segue o orçamento nº ${String(doc.numero).padStart(4, '0')} no valor de ${dinheiro(total)}.\n\nVeja os detalhes e aprove por aqui:\n${link}\n\nQualquer dúvida é só chamar. — ${perfil.nome}`
 
@@ -131,7 +135,7 @@ export default function Ver({ id }) {
             {doc.status !== 'aprovado' && doc.status !== 'pago' && <button className="botao" onClick={() => mudarStatus('aprovado')}>🤝 Marcar aprovado</button>}
             {doc.status !== 'pago' && <button className="botao" onClick={() => mudarStatus('pago')}>💸 Marcar pago</button>}
             {doc.status === 'aprovado' && <button className="botao" onClick={enviar}>Reenviar link</button>}
-            <a className="botao" href={`#/recibo-de/${doc.id}`}>Gerar recibo</a>
+            <a className="botao" href={`#/recibo-de/${doc.id}`}>🧾 Recibo (total ou parcela)</a>
           </div>
         )}
         {aviso && <p className="aviso">{aviso}</p>}
