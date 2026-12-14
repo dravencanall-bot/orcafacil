@@ -184,7 +184,9 @@ export async function buscarPublico(id) {
 }
 
 export function linkPublico(doc, perfil) {
-  if (nuvemAtiva && ler(CHAVE_DONO, null)) return `${location.origin}/#/o/${doc.id}`
+  // Sem o "#": assim o WhatsApp mostra a prévia com o nome (e a logo, no Pro) da empresa.
+  // No computador de teste (localhost) continua com "#", porque lá não tem a parte do servidor.
+  if (nuvemAtiva && ler(CHAVE_DONO, null)) return location.hostname === 'localhost' ? `${location.origin}/#/o/${doc.id}` : `${location.origin}/o/${doc.id}`
   return `${location.origin}/#/v/${codificar(doc, perfil)}`
 }
 
