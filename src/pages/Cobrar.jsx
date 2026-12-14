@@ -9,6 +9,7 @@ import { soltarConfete } from '../components/Confete.jsx'
 import Cadeado from '../components/Cadeado.jsx'
 import CampoDinheiro from '../components/CampoDinheiro.jsx'
 import LembreteParte from '../components/LembreteParte.jsx'
+import CobrancaAvulsa from '../components/CobrancaAvulsa.jsx'
 
 const dias = (n) => (n <= 0 ? 'hoje' : n === 1 ? 'há 1 dia' : `há ${n} dias`)
 const vezes = (n) => (n === 1 ? '1 vez' : `${n} vezes`)
@@ -127,6 +128,7 @@ export default function Cobrar() {
   const pro = usePro()
   const perfil = lerPerfil()
   const [, setVersao] = useState(0)
+  const [avulsa, setAvulsa] = useState(false)
   const { mapa } = useAberturas()
   const { cobrar, lembrar, totalCobrar, atrasados, vencemHoje } = paraCobrar(listarDocs())
   const atualizar = () => setVersao((v) => v + 1)
@@ -173,6 +175,9 @@ export default function Cobrar() {
   return (
     <section className="pagina">
       <h1>Cobrar e lembrar</h1>
+      {avulsa
+        ? <CobrancaAvulsa perfil={perfil} pro={pro} fechar={() => setAvulsa(false)} />
+        : <button className="botao grande botao-lembrete" onClick={() => setAvulsa(true)}>➕ Cobrança avulsa (sem orçamento no app)</button>}
       {nada ? (
         <div className="vazio-bonito">
           <div className="vazio-emoji">🎉</div>
