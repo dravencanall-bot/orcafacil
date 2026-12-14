@@ -18,6 +18,7 @@ import Contrato from '../components/Contrato.jsx'
 import LembreteParte from '../components/LembreteParte.jsx'
 import { contratoLigado, meuAceite } from '../lib/contrato.js'
 import { parcelaDe } from '../lib/parcela.js'
+import { pagarAgora } from '../lib/entrada.js'
 
 export default function Ver({ id }) {
   const [doc, setDoc] = useState(() => pegarDoc(id))
@@ -162,7 +163,11 @@ export default function Ver({ id }) {
             : <Contrato doc={doc} perfil={perfil} aceite={aceite} />}
         </>
       )}
-      {!recibo && <PixBox perfil={perfil} valor={doc.status === 'aprovado' ? falta : total} identificador={`ORC${doc.numero}`} />}
+      {!recibo && (() => {
+        const agora = pagarAgora(doc, recebido, falta)
+        if (agora.entrada) return <PixBox perfil={perfil} valor={agora.valor} identificador={`ORC${doc.numero}`} titulo="Pagar a entrada com Pix" depois={agora.plano.resto > 0 ? `Depois: ${agora.plano.vezes}x de ${dinheiro(agora.plano.parcela)}` : ''} />
+        return <PixBox perfil={perfil} valor={doc.status === 'aprovado' ? falta : total} identificador={`ORC${doc.numero}`} />
+      })()}
 
       <button className="botao-perigo nao-imprimir" onClick={apagar}>Apagar {nomeTipo}</button>
     </section>

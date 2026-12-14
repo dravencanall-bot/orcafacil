@@ -3,6 +3,7 @@ import { textoAceito } from '../lib/pagamento.js'
 import { dinheiro, dataBR, somarDias, totais, lerNumero, porExtenso, formatarTelefone } from '../lib/formato.js'
 import { ESTILOS, estiloFinal } from '../lib/estilos.js'
 import { parcelaDe, referenciaParcela } from '../lib/parcela.js'
+import { planoDe } from '../lib/entrada.js'
 
 export { ESTILOS }
 
@@ -16,6 +17,8 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
   const recibo = doc.tipo === 'recibo'
   // Recibo de parcela: os itens mostram o serviço todo, mas o recibo vale só pelo que foi pago agora.
   const parcela = parcelaDe(doc)
+  // Orçamento com entrada + parcelas combinadas.
+  const plano = planoDe(doc)
   const cor = doc.cor || perfil.cor || '#0f766e'
   const estilo = espiar && ESTILOS[espiar] ? espiar : estiloFinal(doc.estilo || perfil.estilo, pro)
   const verFornecedor = doc.mostrarFornecedor !== false
@@ -128,6 +131,10 @@ export default function Documento({ doc, perfil, marca = true, pro = false, espi
         </>) : (
           <div className="papel-total"><span>Total</span><span>{dinheiro(total)}</span></div>
         )}
+        {plano && (<>
+          <div className="papel-entrada"><span>Entrada</span><span>{dinheiro(plano.entrada)}</span></div>
+          {plano.resto > 0 && <div className="papel-restante"><span>Restante</span><span>{plano.vezes}x de {dinheiro(plano.parcela)}</span></div>}
+        </>)}
       </div>
 
       {condicoes.length > 0 && (

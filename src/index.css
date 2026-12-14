@@ -1260,3 +1260,9 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .lembrete-parte .previa-msg p { overflow-wrap: anywhere; }
 .lembrete-parte label.campo-grande { color: var(--texto); font-weight: 700; }
 .botao.botao-lembrete { background: #fffbeb; border-color: #fcd34d; color: #92400e; font-weight: 700; }
+
+/* Entrada + parcelas */
+.parte-entrada { margin-top: 12px; }
+.papel-totais .papel-entrada { font-weight: 700; color: var(--cor); }
+.papel-totais .papel-restante { color: #475569; }
+.pix-depois { margin: -4px 0 8px; color: #475569; font-weight: 600; }

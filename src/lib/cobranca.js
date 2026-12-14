@@ -1,6 +1,7 @@
 // Cobrança e lembrete pelo WhatsApp: quem precisa ser lembrado, quando, e a mensagem pronta.
 import { dinheiro, totais, somarDias, hojeISO, dataBR, lerNumero } from './formato.js'
 import { gerarPix } from './pix.js'
+import { proximaParte } from './entrada.js'
 
 const DIA = 86400000
 const dias = (iso) => (iso ? Math.floor((Date.now() - new Date(iso.length === 10 ? iso + 'T12:00:00' : iso)) / DIA) : 0)
@@ -145,6 +146,8 @@ export const PARTES = ['Entrada', '1ª parcela', '2ª parcela', '3ª parcela', '
 // Sugestão: se ainda não pagou nada e o combinado fala em entrada/%, metade; senão, o que falta.
 export function parteSugerida(doc) {
   const { total, recebido, falta } = saldo(doc)
+  const prox = proximaParte(doc, recebido) // entrada/parcelas combinadas no orçamento
+  if (prox) return prox
   if (recebido <= 0 && /%|entrada|parcel|sinal/i.test(doc.pagamento || '') && total > 0) return { rotulo: 'Entrada', valor: Math.round((total / 2) * 100) / 100 }
   return { rotulo: recebido > 0 ? 'Última parcela' : '', valor: falta }
 }
