@@ -15,12 +15,14 @@ import { tipoFinal } from '../lib/pix.js'
 import { useConta } from '../lib/conta.js'
 import { ganharTesteNoEnvio, podeGanharTeste, DIAS_TESTE } from '../lib/teste.js'
 import Contrato from '../components/Contrato.jsx'
+import LembreteParte from '../components/LembreteParte.jsx'
 import { contratoLigado, meuAceite } from '../lib/contrato.js'
 import { parcelaDe } from '../lib/parcela.js'
 
 export default function Ver({ id }) {
   const [doc, setDoc] = useState(() => pegarDoc(id))
   const [aviso, setAviso] = useState('')
+  const [verLembrete, setVerLembrete] = useState(false)
   const perfil = lerPerfil()
   const { conta } = useConta()
   const pro = usePro()
@@ -136,7 +138,11 @@ export default function Ver({ id }) {
             {doc.status !== 'pago' && <button className="botao" onClick={() => mudarStatus('pago')}>💸 Marcar pago</button>}
             {doc.status === 'aprovado' && <button className="botao" onClick={enviar}>Reenviar link</button>}
             <a className="botao" href={`#/recibo-de/${doc.id}`}>🧾 Recibo (total ou parcela)</a>
+            {doc.status !== 'pago' && !verLembrete && <button className="botao" onClick={() => setVerLembrete(true)}>📅 Lembrete de pagamento</button>}
           </div>
+        )}
+        {!recibo && doc.status !== 'pago' && verLembrete && (
+          <LembreteParte doc={doc} perfil={perfil} link={link} pro={pro} aoSalvar={setDoc} fechar={() => setVerLembrete(false)} />
         )}
         {aviso && <p className="aviso">{aviso}</p>}
         {perfil.pixChave && !recibo && !tipoFinal(perfil.pixChave, perfil.pixEscolha) && <p className="erro">Sua chave Pix precisa ser conferida. Abra <a href="#/perfil">Meus dados</a> e salve de novo.</p>}
