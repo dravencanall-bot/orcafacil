@@ -4,6 +4,7 @@ import { supabase, nuvemAtiva } from './supabase.js'
 import { sincronizar, minhaConta, limparAparelho } from './dados.js'
 import { baixarCatalogo } from './catalogo.js'
 import { baixarCustos } from './custos.js'
+import { baixarCobrancas } from './cobrancasAvulsas.js'
 import { atualizarAberturas, limparAberturas } from './aberturas.js'
 import { atualizarAprovacoes, limparAprovacoes } from './aprovacoes.js'
 import { registroAceite } from './legal.js'
@@ -67,6 +68,7 @@ async function aoEntrar(user) {
     await sincronizar(user)
     await baixarCatalogo(user).catch(() => {})
     await baixarCustos(user).catch(() => {})
+    await baixarCobrancas(user).catch(() => {})
     sincronizadoPara = user.id
     // Chegou por um link de indicação: ganha os dias de Pro de boas-vindas.
     const ganhou = codigoGuardado() ? await registrarIndicacao().catch(() => false) : false
