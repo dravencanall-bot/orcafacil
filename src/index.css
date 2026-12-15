@@ -1272,3 +1272,8 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .acoes-duas > :only-child { grid-column: 1 / -1; }
 .acoes-pequenas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; padding: 4px 0; }
 .acoes-pequenas a, .acoes-pequenas button { background: none; border: 0; padding: 6px 2px; font: inherit; font-size: .92rem; color: var(--verde); font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* Lembrete em 2 mensagens: explicação + Pix copia e cola sozinho */
+.previa-msg p.previa-pix { font-family: ui-monospace, monospace; font-size: .75rem; word-break: break-all; }
+.duas-msgs { display: grid; gap: 8px; }
+.duas-msgs .dica { margin: 0; }

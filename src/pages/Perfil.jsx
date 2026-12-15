@@ -146,6 +146,7 @@ export default function Perfil({ voltar }) {
           </div>
         )}
         <label>Nome do titular da conta<input value={p.pixNome} onChange={(e) => set('pixNome', e.target.value)} placeholder="Como aparece no banco" /></label>
+        <label>Banco <small className="opcional">(opcional)</small><input value={p.pixBanco || ''} onChange={(e) => set('pixBanco', e.target.value)} placeholder="Ex.: Sicoob, Nubank" maxLength={60} /></label>
         <p className="dica">O dinheiro cai direto na sua conta. O OrçaFechou não toca no seu dinheiro.</p>
       </fieldset>
 

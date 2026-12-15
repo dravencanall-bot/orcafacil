@@ -121,7 +121,7 @@ export default function Ver({ id }) {
           <button className="botao whatsapp grande" onClick={enviar}>Enviar no WhatsApp</button>
         )}
         {!recibo && doc.status !== 'pago' && verLembrete && (
-          <LembreteParte doc={doc} perfil={perfil} link={link} pro={pro} aoSalvar={setDoc} fechar={() => setVerLembrete(false)} />
+          <LembreteParte doc={doc} perfil={perfil} pro={pro} aoSalvar={setDoc} fechar={() => setVerLembrete(false)} />
         )}
         {!recibo && (
           <div className="acoes-duas">

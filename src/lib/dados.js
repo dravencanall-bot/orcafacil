@@ -26,7 +26,7 @@ const gravar = (k, v) => {
 
 export const perfilVazio = {
   nome: '', profissao: '', telefone: '', cidade: '', documento: '',
-  pixChave: '', pixEscolha: '', pixNome: '', cor: '#0f766e', logo: '',
+  pixChave: '', pixEscolha: '', pixNome: '', pixBanco: '', cor: '#0f766e', logo: '',
 }
 
 // ---------- leitura (síncrona, da cópia local) ----------
