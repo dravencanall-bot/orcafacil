@@ -132,13 +132,6 @@ export function usarLembreteGratis() {
   try { localStorage.setItem(CHAVE_LEMBRETE_GRATIS, mesAgora()) } catch { /* sem espaço */ }
 }
 
-// Chave Pix + nome + o Pix copia e cola com o valor, tudo dentro da mensagem.
-function textoPix(perfil, codigo) {
-  if (!perfil.pixChave) return ''
-  const nome = perfil.pixNome || perfil.nome
-  return `\n\nChave Pix: ${perfil.pixChave}${nome ? `\nEm nome de: ${nome}` : ''}${codigo ? `\n\nPix copia e cola (já com o valor):\n${codigo}` : ''}`
-}
-
 // ── Lembrete de pagamento de uma parte (entrada, 1ª parcela...) ──
 // Ex.: marceneiro que cobra 50% de entrada. Valor e chave Pix vão escritos na mensagem.
 export const PARTES = ['Entrada', '1ª parcela', '2ª parcela', '3ª parcela', 'Última parcela']
@@ -159,13 +152,39 @@ const referencia = (rotulo) => {
   return `${artigo} ${r.charAt(0).toLowerCase()}${r.slice(1)}`
 }
 
-export function mensagemParte(doc, perfil, link, { valor, rotulo }) {
-  const nome = (doc.cliente?.nome || '').split(' ')[0]
-  const num = String(doc.numero).padStart(4, '0')
-  const { total } = totais(doc)
+// Serviço do orçamento numa linha (ex.: "Móvel sacada"); se ficar comprido, corta.
+export function servicoDoDoc(doc) {
+  const descs = (doc.itens || []).map((i) => (i.desc || '').trim()).filter(Boolean)
+  const t = descs.join(', ')
+  if (!t) return `orçamento nº ${String(doc.numero).padStart(4, '0')}`
+  return t.length > 70 ? t.slice(0, 67).trimEnd() + '…' : t
+}
+
+const dataCurta = (iso) => {
+  if (!iso) return ''
+  const [a, m, d] = iso.slice(0, 10).split('-')
+  return `${d}/${m}/${a.slice(2)}`
+}
+
+// Mensagem do lembrete de pagamento, no formato que os clientes da Teti recebem.
+// O Pix copia e cola NÃO vai aqui: vai numa 2ª mensagem sozinha, pra ficar fácil de copiar.
+export function mensagemPagamento(perfil, { nome, descricao, valor, rotulo, data }) {
+  const primeiro = (nome || '').trim().split(' ')[0]
   const ref = referencia(rotulo)
-  const pix = textoPix(perfil, valor > 0 ? pixDaParte(doc, perfil, valor) : null)
-  return `Olá${nome ? ', ' + nome : ''}! Tudo bem? 😊\n\n*Lembrete de pagamento*\nValor: *${dinheiro(valor)}*\nReferente ${ref ? ref + ' do' : 'ao'} orçamento nº ${num} (valor total ${dinheiro(total)})${pix}\n\nDetalhes do orçamento:\n${link}\n\nQuando fizer, me manda o comprovante, por favor. Obrigado!\n${perfil.nome}`
+  const sobre = (descricao || '').trim()
+  const linhaRef = ref || sobre ? `\nReferente ${ref ? ref + ' do serviço' : 'ao serviço'}${sobre ? ': ' + sobre : ''}` : ''
+  const linhaData = data ? `\nData: *${dataCurta(data)}*` : ''
+  const titular = perfil.pixNome || perfil.nome || ''
+  const banco = (perfil.pixBanco || '').trim()
+  const pix = perfil.pixChave
+    ? `\n\nChave Pix: ${perfil.pixChave}${titular ? `\nEm nome de: ${titular}${banco ? ' - ' + banco : ''}` : ''}`
+    : ''
+  const copia = perfil.pixChave && valor > 0 ? '\n*Segue abaixo o Pix copia e cola já com o valor* 👇🏻' : ''
+  return `Olá${primeiro ? ', ' + primeiro : ''}! Tudo bem? 😊\n\n*Lembrete de pagamento*\nValor: *${dinheiro(valor)}*${linhaData}${linhaRef}${pix}\n\nQuando fizer, me manda o comprovante, por favor.${copia}\n\nObrigado! ${titular}`.trim()
+}
+
+export function mensagemParte(doc, perfil, { valor, rotulo, data }) {
+  return mensagemPagamento(perfil, { nome: doc.cliente?.nome, descricao: servicoDoDoc(doc), valor, rotulo, data })
 }
 
 // Pix copia e cola com o valor da parte.
@@ -178,16 +197,7 @@ export function pixDaParte(doc, perfil, valor) {
 
 // ── Cobrança avulsa (sem orçamento no app) ──
 // Pra quem faz orçamento/contrato fora do app e só quer cobrar a entrada pelo WhatsApp com o Pix.
-export function mensagemAvulsa(perfil, { nome, descricao, total, valor, rotulo }) {
-  const primeiro = (nome || '').trim().split(' ')[0]
-  const ref = referencia(rotulo)
-  const sobre = (descricao || '').trim()
-  const linhaRef = ref || sobre
-    ? `\nReferente ${ref || 'ao'}${sobre ? `${ref ? ' do serviço' : ' serviço'}: ${sobre}` : ' do serviço'}${total > valor ? ` (valor total ${dinheiro(total)})` : ''}`
-    : ''
-  const pix = textoPix(perfil, valor > 0 ? pixAvulso(perfil, valor) : null)
-  return `Olá${primeiro ? ', ' + primeiro : ''}! Tudo bem? 😊\n\n*Lembrete de pagamento*\nValor: *${dinheiro(valor)}*${linhaRef}${pix}\n\nQuando fizer, me manda o comprovante, por favor. Obrigado!\n${perfil.nome || ''}`.trim()
-}
+export const mensagemAvulsa = (perfil, c) => mensagemPagamento(perfil, c)
 
 export function pixAvulso(perfil, valor) {
   return gerarPix({

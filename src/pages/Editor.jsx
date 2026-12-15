@@ -236,7 +236,19 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     }
     if (deOrcamento) {
       const o = pegarDoc(deOrcamento)
-      if (o) return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, origem: o.id, estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, parcela: parcelaSugerida(o) }
+      if (o) {
+        // Veio de um lembrete de pagamento do Cobrar (já marcado pago): recibo exatamente daquela parte.
+        let r = null
+        try { r = JSON.parse(localStorage.getItem(CHAVE_RECIBO_RASCUNHO) || 'null') } catch { /* */ }
+        let parcela = parcelaSugerida(o)
+        if (r?.docId === o.id && r.valor > 0) {
+          const { total, recebido } = saldo(o)
+          const jaTinha = Math.max(0, (o.status === 'pago' ? total : recebido) - r.valor)
+          parcela = r.valor >= total - 0.005 ? undefined
+            : { ligada: true, rotulo: r.rotulo || '', antes: jaTinha > 0 ? valorNoCampo(jaTinha) : '', valor: valorNoCampo(r.valor) }
+        }
+        return { ...docNovo('recibo'), cliente: o.cliente, itens: o.itens, desconto: o.desconto, origem: o.id, estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, parcela }
+      }
     }
     if (tipo === 'recibo') {
       // Veio da "Cobrança avulsa" do Cobrar: cliente, o que é, total e a parte paga já preenchidos.

@@ -113,7 +113,7 @@ function Linha({ item, perfil, modo, pro, aoMudar, visto }) {
           {!verParte && <button className="botao-link-simples" onClick={() => setVerParte(true)}>📅 Cobrar só uma parte (entrada/parcela)</button>}
         </div>
       )}
-      {modo === 'cobrar' && verParte && <LembreteParte doc={d} perfil={perfil} link={link} pro={pro} aoSalvar={aoMudar} fechar={() => setVerParte(false)} />}
+      {modo === 'cobrar' && verParte && <LembreteParte doc={d} perfil={perfil} pro={pro} aoSalvar={aoMudar} fechar={() => setVerParte(false)} />}
       {parte !== null && (
         <div className="parte-campo">
           <CampoDinheiro autoFocus placeholder="Quanto pagou? Ex.: 150" valor={parte} mudar={setParte} onKeyDown={(e) => e.key === 'Enter' && registrarParte()} />
@@ -179,7 +179,7 @@ export default function Cobrar() {
       <h1>Cobrar e lembrar</h1>
       {avulsa
         ? <CobrancaAvulsa perfil={perfil} pro={pro} fechar={() => setAvulsa(false)} aoSalvar={atualizar} />
-        : <button className="botao grande botao-lembrete" onClick={() => setAvulsa(true)}>➕ Cobrança avulsa (sem orçamento no app)</button>}
+        : <button className="botao grande botao-lembrete" onClick={() => setAvulsa(true)}>➕ Lembrete de pagamento (sem orçamento no app)</button>}
       <ListaAvulsas perfil={perfil} pro={pro} versao={versao} aoMudar={atualizar} />
       {nada ? (
         lerCobrancas().length > 0 ? null :
