@@ -61,6 +61,11 @@ export default function Conversa() {
 
   const falarDoApp = (p) => ({ de: 'app', txt: PERGUNTAS[p || 'pronto'].txt, chips: PERGUNTAS[p || 'pronto'].chips })
 
+  // A caixa de escrever cresce até umas 5 linhas, como num chat.
+  const caixa = useRef(null)
+  useEffect(() => { if (!texto && caixa.current) caixa.current.style.height = '' }, [texto])
+  const crescer = (el) => { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 140)}px` }
+
   const enviar = async (bruto) => {
     const t = String(bruto || '').trim()
     if (!t || pensando) return
@@ -161,7 +166,8 @@ export default function Conversa() {
           ) : (
             <span className="falar-intro-mic" aria-hidden="true"><Icone nome="microfone" tamanho={56} /></span>
           )}
-          <strong>{ouvindo ? 'Pode falar... toque de novo quando terminar' : temVoz ? 'Toque e fale o serviço' : 'Toque na caixa embaixo e use o 🎤 do teclado'}</strong>
+          <strong>{ouvindo ? 'Pode falar... toque de novo quando terminar' : temVoz ? 'Toque e fale o serviço' : 'Escreva o serviço na caixa embaixo'}</strong>
+          {!ouvindo && <p className="falar-ou-escreva">✍️ Prefere digitar? Escreva na caixa <b>aqui embaixo</b>, do jeito que vier, sem se preocupar. O app arruma e monta o orçamento.</p>}
           {ouvindo && (texto || parcial) && <p className="falar-intro-ouvido">“{`${texto} ${parcial}`.trim()}”</p>}
           {!ouvindo && (
             <>
@@ -269,8 +275,10 @@ export default function Conversa() {
               <Icone nome="microfone" tamanho={26} />
             </button>
           )}
-          <input value={ouvindo && parcial ? `${texto} ${parcial}`.trim() : texto} onChange={(e) => setTexto(e.target.value)} readOnly={ouvindo}
-            placeholder={ouvindo ? 'Ouvindo... toque no microfone pra parar' : 'Ou escreva aqui'} aria-label="Sua mensagem" />
+          <textarea ref={caixa} rows={1} value={ouvindo && parcial ? `${texto} ${parcial}`.trim() : texto} readOnly={ouvindo}
+            onChange={(e) => { setTexto(e.target.value); crescer(e.target) }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); enviar(texto) } }}
+            placeholder={ouvindo ? 'Ouvindo... toque no microfone pra parar' : 'Escreva aqui do seu jeito...'} aria-label="Escreva o serviço" />
           <button type="submit" className="conversa-enviar" disabled={!texto.trim() || pensando || ouvindo} aria-label="Enviar"><Icone nome="avancar" /></button>
         </form>
       </div>, document.body)}

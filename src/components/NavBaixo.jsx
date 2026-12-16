@@ -43,7 +43,7 @@ export default function NavBaixo({ pagina }) {
         <button className={`nav-mais ${menu ? 'aberto' : ''}`} onClick={() => setMenu(!menu)} aria-label="Criar novo" aria-expanded={menu}>
           <Icone nome="mais" tamanho={30} />
         </button>
-        <a href="#/conversa" className={`nav-falar ${ativo(['conversa'])}`}><span className="nav-falar-icone"><Icone nome="microfone" /></span><span>Falar</span></a>
+        <a href="#/conversa" className={`nav-falar ${ativo(['conversa'])}`}><span className="nav-falar-icone"><Icone nome="microfone" /></span><span>Chat</span></a>
         <a href="#/resumo" className={ativo(['resumo'])}><Icone nome="resumo" /><span>Resumo</span></a>
       </nav>
     </>
