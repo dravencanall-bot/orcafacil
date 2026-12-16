@@ -1279,3 +1279,17 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .previa-msg p.previa-pix { font-family: ui-monospace, monospace; font-size: .75rem; word-break: break-all; }
 .duas-msgs { display: grid; gap: 8px; }
 .duas-msgs .dica { margin: 0; }
+
+/* Achar o cliente sem sair do app: sugestões, agenda e colar */
+.cliente-busca { position: relative; }
+.cliente-sugestoes { margin-top: 6px; border: 1px solid var(--borda); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .08); overflow: hidden; }
+.cliente-sugestoes-titulo { display: block; padding: 8px 12px 2px; font-size: .75rem; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+.cliente-sugestao { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--borda); padding: 10px 12px; font: inherit; cursor: pointer; min-height: 52px; color: var(--texto); }
+.cliente-sugestoes-titulo + .cliente-sugestao { border-top: 0; }
+.cliente-sugestao:active, .cliente-sugestao:hover { background: #f0fdfa; }
+.cliente-sugestao strong { display: block; font-size: 1rem; }
+.cliente-sugestao small { display: block; color: var(--suave); font-size: .85rem; }
+.cliente-sugestao-icone { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #ccfbf1; color: var(--verde); flex: none; }
+.cliente-atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cliente-atalhos .chip { display: inline-flex; align-items: center; gap: 6px; color: var(--verde); font-weight: 600; min-height: 40px; }
+.cliente-aviso { display: block; margin-top: 6px; font-size: .85rem; }
