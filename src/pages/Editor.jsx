@@ -21,6 +21,7 @@ import Icone from '../components/Icone.jsx'
 import CampoDinheiro from '../components/CampoDinheiro.jsx'
 import CampoQtd from '../components/CampoQtd.jsx'
 import CampoCep from '../components/CampoCep.jsx'
+import CamposCliente from '../components/CamposCliente.jsx'
 import Documento from '../components/Documento.jsx'
 import Cadeado from '../components/Cadeado.jsx'
 import Contrato from '../components/Contrato.jsx'
@@ -491,12 +492,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
   const parteCliente = (
     <fieldset key="cliente">
       {!passos && <legend>Cliente</legend>}
-      <label className="campo-grande">Nome do cliente
-        <input value={doc.cliente.nome} onChange={(e) => setCliente('nome', e.target.value)} placeholder="Ex.: Dona Maria" autoFocus={!id} autoComplete="off" enterKeyHint="next" />
-      </label>
-      <label className="campo-grande">WhatsApp do cliente <small>(opcional)</small>
-        <input value={doc.cliente.telefone} onChange={(e) => setCliente('telefone', e.target.value)} placeholder="(51) 98888-7777" inputMode="tel" autoComplete="off" />
-      </label>
+      <CamposCliente cliente={doc.cliente} setCliente={setCliente} autoFocus={!id} />
       <div className="cep-numero">
         <CampoCep rotulo="CEP (opcional)" aoAchar={(e) => { setAchado(e); setCliente('endereco', montarEndereco(e, numero)) }} />
         <label>Número<input value={numero} onChange={(e) => { setNumero(e.target.value); if (achado) setCliente('endereco', montarEndereco(achado, e.target.value)) }} placeholder="Ex.: 120" maxLength={20} /></label>
