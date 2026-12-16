@@ -10,7 +10,8 @@ import { custoEmDolar, comReserva } from './_ia.js'
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
 const SUPABASE_CHAVE = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY
-const MODELO = process.env.IA_MODELO_CHAT || process.env.IA_MODELO_VOZ || process.env.IA_MODELO || 'claude-opus-5-5'
+// Padrão: Haiku 5.5, o mais barato (~R$0,003 por mensagem). Dá pra trocar pela variável IA_MODELO_CHAT na Vercel.
+const MODELO = process.env.IA_MODELO_CHAT || process.env.IA_MODELO_VOZ || 'claude-haiku-5-5'
 
 const ITEM = {
   type: 'object',
