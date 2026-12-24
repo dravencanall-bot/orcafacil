@@ -16,7 +16,8 @@ import { useConta } from '../lib/conta.js'
 import { ganharTesteNoEnvio, podeGanharTeste, DIAS_TESTE } from '../lib/teste.js'
 import Contrato from '../components/Contrato.jsx'
 import LembreteParte from '../components/LembreteParte.jsx'
-import { contratoLigado, meuAceite } from '../lib/contrato.js'
+import EditarContrato, { AvisoContratoVelho } from '../components/EditarContrato.jsx'
+import { contratoLigado, meuAceite, clausulasVelhas } from '../lib/contrato.js'
 import { parcelaDe } from '../lib/parcela.js'
 import { pagarAgora } from '../lib/entrada.js'
 
@@ -38,6 +39,7 @@ export default function Ver({ id }) {
   const comContrato = contratoLigado(doc)
   const aprovadoEm = doc?.aprovadoCliente?.em
   useEffect(() => { if (comContrato && aprovadoEm) meuAceite(id).then(setAceite) }, [id, comContrato, aprovadoEm])
+  const [editandoContrato, setEditandoContrato] = useState(false)
 
   if (!doc) return <p className="vazio">Documento não encontrado. <a href="#/">Voltar</a></p>
 
@@ -77,6 +79,23 @@ export default function Ver({ id }) {
     if (!recibo && (doc.status || 'rascunho') === 'rascunho') mudarStatus('enviado')
   }
 
+  // Depois que o cliente aceita, o contrato não muda mais.
+  const podeEditarContrato = comContrato && pro && !aprovadoEm && !aceite
+  const velhas = podeEditarContrato ? clausulasVelhas(doc, perfil) : []
+  const salvarContrato = async (contrato) => {
+    // O cliente pode ter aceitado agora mesmo, com esta tela aberta: confere antes de gravar por cima.
+    const jaAceito = await meuAceite(id)
+    if (jaAceito) {
+      setAceite(jaAceito); setEditandoContrato(false)
+      setAviso('O cliente acabou de aceitar este contrato, então ele não pode mais ser mudado. Para combinar outra coisa, toque em Duplicar e mande um novo.')
+      return
+    }
+    const novo = { ...doc, contrato }
+    await salvarDoc(novo)
+    setDoc(novo); setEditandoContrato(false)
+    avisar('Contrato salvo! O link já está com o texto novo.')
+  }
+
   const apagar = () => {
     if (!confirm(`Apagar este ${nomeTipo}? Não dá para desfazer.`)) return
     apagarDoc(doc.id).then(() => ir('/')).catch((e) => setAviso(e.message))
@@ -114,6 +133,14 @@ export default function Ver({ id }) {
             {venc.atraso !== null ? <> · <span className={`selo-venc ${venc.classe}`}>{venc.texto}</span></> : ' · combine a data de pagamento →'}
           </a>
         )}
+        {podeEditarContrato && (
+          <div className="contrato-antes">
+            <span>📝 <strong>Vai com contrato</strong></span>
+            <button className="botao" onClick={() => setEditandoContrato(true)}>✏️ Editar contrato</button>
+            {velhas.length > 0 && <AvisoContratoVelho velhas={velhas} />}
+          </div>
+        )}
+        {editandoContrato && <EditarContrato doc={doc} perfil={perfil} aoSalvar={salvarContrato} fechar={() => setEditandoContrato(false)} />}
         {/* Botão principal: antes de fechar, mandar; depois de fechar, cobrar. */}
         {!recibo && doc.status === 'aprovado' && !verLembrete ? (
           <button className="botao dourado grande" onClick={() => setVerLembrete(true)}>💰 Cobrar no WhatsApp</button>

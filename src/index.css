@@ -1023,6 +1023,7 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .contrato-sub { margin: 2px 0 14px; text-align: center; color: var(--suave); font-size: .85rem; }
 .contrato-partes { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border-left: 3px solid var(--cor); }
 .contrato-clausulas { margin: 14px 0 0; padding-left: 22px; display: grid; gap: 8px; }
+.contrato-clausulas li { white-space: pre-line; overflow-wrap: anywhere; }
 .contrato-clausulas li::marker { font-weight: 700; color: var(--cor); }
 .contrato-aceite { display: flex; gap: 8px; align-items: flex-start; margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
 .contrato-aceite strong { display: block; }
@@ -1039,6 +1040,22 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .parte-contrato .interruptor { align-items: flex-start !important; margin-top: 10px !important; }
 .parte-contrato .interruptor small { display: block; color: var(--suave); font-size: .85rem; margin-top: 2px; }
 .parte-contrato .dica { margin: 0; }
+.contrato-antes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: #eff6ff; color: #1e3a8a; font-size: .95rem; }
+.contrato-velho { flex-basis: 100%; margin: 0; padding: 10px 12px; border-radius: 10px; background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; font-size: .9rem; }
+/* Tela de editar o contrato */
+.folha-contrato { max-height: 94vh; }
+.folha-contrato .dica { margin: 6px 0 0; }
+.editar-clausulas { list-style: none; padding: 2px; margin: 12px 0; overflow-y: auto; display: grid; gap: 10px; }
+.editar-clausula { background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 12px; display: grid; gap: 8px; }
+.editar-clausula.editada { border-color: #5eead4; }
+.editar-clausula p { margin: 0; font-size: .95rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.editar-clausula small { color: var(--suave); font-size: .85rem; }
+.editar-clausula.tirada p, .editar-clausula.tirada strong { color: var(--suave); text-decoration: line-through; }
+.editar-clausula textarea, .editar-clausula input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.5; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: var(--texto); }
+.editar-clausula textarea { resize: vertical; }
+.editar-clausula-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.editar-clausula-botoes .botao { min-height: 44px; }
+.folha-contrato .folha-rodape { grid-template-columns: 1fr 1.6fr; }
 @media print {
   .contrato-folha { break-before: page; margin-top: 0; }
   .contrato-partes, .contrato-aceite { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
