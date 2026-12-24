@@ -45,9 +45,9 @@ export const esconderDocumento = (c) => {
 // continua mostrando o texto do jeito que o cliente aceitou, com ela.
 const SEM_MATERIAIS_DESDE = Date.parse('2026-12-13T17:00:00Z')
 
-// As cláusulas, em português simples. Cada uma: [título, texto].
+// O texto pronto das cláusulas, em português simples. Cada uma: [id, título, texto].
 // aceitoEm: data do aceite do cliente (pra mostrar o texto que valia naquele dia).
-export function clausulas(doc, perfil, aceitoEm) {
+function clausulasProntas(doc, perfil, aceitoEm) {
   const { total } = totais(doc)
   const itens = (doc.itens || []).filter((i) => i.desc || lerNumero(i.valor))
   const servicos = itens.filter((i) => i.tipo !== 'material')
@@ -60,22 +60,70 @@ export function clausulas(doc, perfil, aceitoEm) {
   const cancel = (CANCELAMENTOS.find((c) => c.id === doc.contrato?.cancelamento) || CANCELAMENTOS[0]).texto
 
   return [
-    ['Do serviço', `O CONTRATADO vai fazer${local} o seguinte: ${lista(servicos.length ? servicos : itens) || 'o serviço descrito no orçamento'}. O orçamento nº ${num}, de ${dataBR(doc.data)}, faz parte deste contrato.`],
-    comMateriais && ['Dos materiais', materiais.length
+    ['servico', 'Do serviço', `O CONTRATADO vai fazer${local} o seguinte: ${lista(servicos.length ? servicos : itens) || 'o serviço descrito no orçamento'}. O orçamento nº ${num}, de ${dataBR(doc.data)}, faz parte deste contrato.`],
+    comMateriais && ['materiais', 'Dos materiais', materiais.length
       ? `Estão incluídos no valor os materiais listados no orçamento (${lista(materiais)}). Qualquer material a mais só entra com o "de acordo" do CONTRATANTE.`
       : 'Os materiais não estão incluídos no valor, a não ser que o orçamento diga o contrário. Quando precisar de material, o CONTRATADO avisa antes o que comprar ou quanto custa.'],
-    ['Do valor e do pagamento', `O valor total é ${dinheiro(total)} (${porExtenso(total)}). Forma de pagamento: ${doc.pagamento || 'a combinar entre as partes'}.${aceito ? ` Formas aceitas: ${aceito}.` : ''}`],
-    ['Do prazo', doc.prazo
+    ['valor', 'Do valor e do pagamento', `O valor total é ${dinheiro(total)} (${porExtenso(total)}). Forma de pagamento: ${doc.pagamento || 'a combinar entre as partes'}.${aceito ? ` Formas aceitas: ${aceito}.` : ''}`],
+    ['prazo', 'Do prazo', doc.prazo
       ? `Prazo para fazer o serviço: ${doc.prazo}, contado a partir do dia combinado para começar. Atrasos por chuva, falta de acesso ao local, falta de material por conta do CONTRATANTE ou mudanças pedidas por ele não contam no prazo.`
       : 'O dia de começar e o prazo para terminar serão combinados entre as partes (vale a conversa por WhatsApp). Atrasos por chuva, falta de acesso ao local ou mudanças pedidas pelo CONTRATANTE não contam no prazo.'],
-    ['Da garantia', `${doc.garantia ? `O CONTRATADO dá garantia de ${doc.garantia} sobre o serviço feito` : 'O serviço tem a garantia de 90 dias prevista no Código de Defesa do Consumidor'}, contada a partir da entrega. A garantia não cobre mau uso, desgaste natural, problemas na estrutura que já existiam ou serviço mexido por outra pessoa. A garantia dos materiais é a do fabricante.`],
-    ['De mudanças no serviço', 'Qualquer serviço a mais, que não está no orçamento, só é feito depois que as partes combinarem o novo valor por escrito (vale mensagem de WhatsApp).'],
-    ['Do CONTRATANTE', 'O CONTRATANTE deixa o CONTRATADO entrar no local nos dias combinados, com água e luz quando o serviço precisar, e paga nas datas combinadas.'],
-    ['Do CONTRATADO', 'O CONTRATADO faz o serviço com cuidado e capricho, deixa o local limpo ao terminar e responde pelos danos que causar por erro dele durante o serviço.'],
-    ['Da desistência', `${cancel} Se o CONTRATADO desistir ou não puder fazer o serviço, devolve em até 7 dias tudo o que recebeu pelo que não foi feito.`],
-    ['Do aceite', 'Este contrato vale a partir do aceite do CONTRATANTE pelo link do orçamento, onde ficam registrados nome, CPF (quando informado), data e hora. As partes concordam que esse aceite eletrônico vale como assinatura (Medida Provisória 2.200-2/2001, art. 10, § 2º). Também pode ser impresso e assinado à mão.'],
-    ['Do foro', 'Se houver problema que não se resolva na conversa, fica escolhido o foro da cidade onde o serviço é feito.'],
+    ['garantia', 'Da garantia', `${doc.garantia ? `O CONTRATADO dá garantia de ${doc.garantia} sobre o serviço feito` : 'O serviço tem a garantia de 90 dias prevista no Código de Defesa do Consumidor'}, contada a partir da entrega. A garantia não cobre mau uso, desgaste natural, problemas na estrutura que já existiam ou serviço mexido por outra pessoa. A garantia dos materiais é a do fabricante.`],
+    ['mudancas', 'De mudanças no serviço', 'Qualquer serviço a mais, que não está no orçamento, só é feito depois que as partes combinarem o novo valor por escrito (vale mensagem de WhatsApp).'],
+    ['contratante', 'Do CONTRATANTE', 'O CONTRATANTE deixa o CONTRATADO entrar no local nos dias combinados, com água e luz quando o serviço precisar, e paga nas datas combinadas.'],
+    ['contratado', 'Do CONTRATADO', 'O CONTRATADO faz o serviço com cuidado e capricho, deixa o local limpo ao terminar e responde pelos danos que causar por erro dele durante o serviço.'],
+    ['desistencia', 'Da desistência', `${cancel} Se o CONTRATADO desistir ou não puder fazer o serviço, devolve em até 7 dias tudo o que recebeu pelo que não foi feito.`],
+    ['aceite', 'Do aceite', 'Este contrato vale a partir do aceite do CONTRATANTE pelo link do orçamento, onde ficam registrados nome, CPF (quando informado), data e hora. As partes concordam que esse aceite eletrônico vale como assinatura (Medida Provisória 2.200-2/2001, art. 10, § 2º). Também pode ser impresso e assinado à mão.'],
+    ['foro', 'Do foro', 'Se houver problema que não se resolva na conversa, fica escolhido o foro da cidade onde o serviço é feito.'],
   ].filter(Boolean)
+}
+
+// ---------- contrato editado pelo profissional ----------
+// Só o que a pessoa mudou fica guardado, dentro de doc.contrato (o resto continua automático):
+//   textos:  { [id da cláusula]: { texto, base } }  base = o texto pronto na hora da edição
+//   tirados: [id da cláusula]
+//   extras:  [{ id, titulo, texto }]  cláusulas escritas por ela
+// Como vai dentro do orçamento, a cópia guardada no aceite já leva as mudanças junto.
+
+// Fica sempre no contrato: é a cláusula que diz que o aceite pelo link vale como assinatura.
+export const CLAUSULA_FIXA = 'aceite'
+export const MAX_TEXTO = 3000
+export const MAX_EXTRAS = 15
+
+// Todas as cláusulas, com o que foi mudado em cada uma (pra tela de editar).
+// velha: o orçamento mudou (preço, prazo...) depois que a pessoa escreveu o texto dela.
+export function clausulasEditaveis(doc, perfil, aceitoEm) {
+  const { textos = {}, tirados = [], extras = [] } = doc.contrato || {}
+  const lista = clausulasProntas(doc, perfil, aceitoEm).map(([id, titulo, pronto]) => {
+    if (id === CLAUSULA_FIXA) return { id, titulo, texto: pronto, pronto, fixa: true }
+    const meu = textos[id]
+    const tirada = tirados.includes(id)
+    return { id, titulo, texto: meu ? meu.texto : pronto, pronto, editada: Boolean(meu), tirada, velha: Boolean(meu) && !tirada && meu.base !== pronto }
+  })
+  const k = lista.findIndex((c) => c.fixa)
+  lista.splice(k, 0, ...extras.map((e) => ({ ...e, extra: true })))
+  return lista
+}
+
+// As cláusulas que valem (o que o cliente lê e aceita).
+export const clausulas = (doc, perfil, aceitoEm) => clausulasEditaveis(doc, perfil, aceitoEm).filter((c) => !c.tirada)
+
+export const clausulasVelhas = (doc, perfil) => clausulas(doc, perfil).filter((c) => c.velha)
+
+export const contratoMudado = (doc) => {
+  const c = doc?.contrato || {}
+  return Boolean(Object.keys(c.textos || {}).length || c.tirados?.length || c.extras?.length)
+}
+
+// Antes de guardar: tira espaços e cláusulas minhas vazias. Cláusula pronta que ficou em branco conta como tirada.
+export function arrumarContrato(contrato) {
+  const { textos = {}, tirados = [], extras = [], ...resto } = contrato || {}
+  const cheios = Object.entries(textos).map(([id, t]) => [id, { ...t, texto: t.texto.trim() }])
+  const brancos = cheios.filter(([, t]) => !t.texto).map(([id]) => id)
+  const t = Object.fromEntries(cheios.filter(([, x]) => x.texto && x.texto !== x.base))
+  const fora = [...new Set([...tirados, ...brancos])]
+  const e = extras.map((x) => ({ ...x, titulo: x.titulo.trim().replace(/[.:]+$/, '') || 'Combinado entre as partes', texto: x.texto.trim() })).filter((x) => x.texto)
+  return { ...resto, ...(Object.keys(t).length ? { textos: t } : {}), ...(fora.length ? { tirados: fora } : {}), ...(e.length ? { extras: e } : {}) }
 }
 
 export const partes = (doc, perfil) => ({

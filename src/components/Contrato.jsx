@@ -17,8 +17,8 @@ export default function Contrato({ doc, perfil, aceite, esconderCpf = false }) {
         <div><span className="rotulo">Contratante (cliente)</span>{p.contratante}{cpf && ` · CPF/CNPJ ${cpf}`}</div>
       </div>
       <ol className="contrato-clausulas">
-        {clausulas(doc, perfil, aceite?.em).map(([t, texto]) => (
-          <li key={t}><strong>{t}.</strong> {texto}</li>
+        {clausulas(doc, perfil, aceite?.em).map((c) => (
+          <li key={c.id}><strong>{c.titulo}.</strong> {c.texto}</li>
         ))}
       </ol>
       {quando ? (

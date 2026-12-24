@@ -25,7 +25,8 @@ import CamposCliente from '../components/CamposCliente.jsx'
 import Documento from '../components/Documento.jsx'
 import Cadeado from '../components/Cadeado.jsx'
 import Contrato from '../components/Contrato.jsx'
-import { CANCELAMENTOS } from '../lib/contrato.js'
+import EditarContrato, { AvisoContratoVelho } from '../components/EditarContrato.jsx'
+import { CANCELAMENTOS, clausulasVelhas, contratoMudado } from '../lib/contrato.js'
 import { montarEndereco } from '../lib/cep.js'
 import { LISTA_ESTILOS, CORES, estiloFinal } from '../lib/estilos.js'
 import { enviarNota, apagarNota } from '../lib/nota.js'
@@ -177,7 +178,10 @@ function ParteEntrada({ doc, set, total }) {
 // "Mandar contrato junto": liga e escolhe o que acontece se o cliente desistir. Recurso do Pro.
 function ParteContrato({ doc, set, pro }) {
   const [ver, setVer] = useState(false)
+  const [editando, setEditando] = useState(false)
   const ligado = Boolean(doc.contrato?.ligado)
+  const perfil = lerPerfil()
+  const velhas = ligado ? clausulasVelhas(doc, perfil) : []
   const mudar = (m) => set('contrato', { cancelamento: 'feito', ...doc.contrato, ...m })
   const aceito = doc.aprovadoCliente?.em
   return (
@@ -197,8 +201,13 @@ function ParteContrato({ doc, set, pro }) {
           </div>
           <p className="dica">{(CANCELAMENTOS.find((c) => c.id === doc.contrato.cancelamento) || CANCELAMENTOS[0]).texto}</p>
           {aceito && <p className="aviso">O cliente já aceitou este contrato. Se mudar algo agora, vale a cópia que ele aceitou (fica guardada).</p>}
+          {!aceito && (
+            <button type="button" className="botao" onClick={() => setEditando(true)}>✏️ Editar contrato{contratoMudado(doc) ? ' (mudado)' : ''}</button>
+          )}
+          {!aceito && velhas.length > 0 && <AvisoContratoVelho velhas={velhas} />}
+          {editando && <EditarContrato doc={doc} perfil={perfil} aoSalvar={(c) => { set('contrato', c); setEditando(false) }} fechar={() => setEditando(false)} />}
           <button type="button" className="botao-link-simples" onClick={() => setVer(!ver)}>{ver ? 'Esconder o contrato' : 'Ver como fica o contrato'}</button>
-          {ver && <div className="previa-final"><Contrato doc={{ ...doc, itens: doc.itens.filter(preenchido) }} perfil={lerPerfil()} /></div>}
+          {ver && <div className="previa-final"><Contrato doc={{ ...doc, itens: doc.itens.filter(preenchido) }} perfil={perfil} /></div>}
           <p className="dica pequena">É um modelo simples e genérico, feito pra deixar tudo combinado por escrito. Não substitui um advogado: pra obra grande, vale mostrar pra um.</p>
         </>
       )}
@@ -222,7 +231,7 @@ export default function Editor({ id, tipo = 'orcamento', deOrcamento, copiaDe, d
     if (id) return pegarDoc(id) || docNovo(tipo)
     if (copiaDe) {
       const o = pegarDoc(copiaDe)
-      if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '', estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, plano: o.plano, contrato: o.contrato ? { ligado: o.contrato.ligado, cancelamento: o.contrato.cancelamento } : undefined }
+      if (o) return { ...docNovo(o.tipo), itens: o.itens, desconto: o.desconto, pagamento: o.pagamento, obs: o.obs, validadeDias: o.validadeDias, garantia: o.garantia || '', prazo: o.prazo || '', estilo: o.estilo, cor: o.cor, mostrarFornecedor: o.mostrarFornecedor, plano: o.plano, contrato: o.contrato }
     }
     if (daConversa) {
       // Veio do chat "Fala que eu monto": cliente, itens, prazo e o preço escolhido já vêm prontos.
