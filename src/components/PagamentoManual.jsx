@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { supabase, PLANOS } from '../lib/supabase.js'
+import { supabase, PLANOS, LANCAMENTO } from '../lib/supabase.js'
 import { gerarPix } from '../lib/pix.js'
 import { dinheiro, linkWhatsApp } from '../lib/formato.js'
 import { useConta, atualizarConta } from '../lib/conta.js'
@@ -107,6 +107,7 @@ function PassoContrato({ plano, email, voltar }) {
       <p>Confira o que está combinado no <strong>OrçaFechou Pro {plano.nome}</strong>:</p>
       <ul className="combinado-pro">
         <li>💳 <span><strong>{dinheiro(plano.valor)}</strong> por Pix, uma vez só. Vale {plano.dias === 365 ? '12 meses' : `${plano.dias} dias`}. Sem débito automático, sem fidelidade.</span></li>
+        {LANCAMENTO.ativo && <li>🚀 <span><strong>Preço de lançamento garantido:</strong> renovando em até {LANCAMENTO.diasParaRenovar} dias depois de vencer, você continua pagando este valor.</span></li>}
         <li>⏱️ <span>Pro liberado em <strong>{SUPORTE.liberacao}</strong> depois que você manda o comprovante (normalmente no mesmo dia).</span></li>
         <li>💬 <span>Suporte no WhatsApp <strong>{SUPORTE.horario}</strong>.</span></li>
         <li>🛡️ <span>Não gostou? Peça <strong>o dinheiro todo de volta em até 7 dias</strong>.</span></li>

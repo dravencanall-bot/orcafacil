@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PLANOS, nuvemAtiva } from '../lib/supabase.js'
+import { PLANOS, LANCAMENTO, nuvemAtiva } from '../lib/supabase.js'
 import { dinheiro } from '../lib/formato.js'
 import { RESPONSAVEL } from '../lib/legal.js'
 import { VERSAO_CONTRATO_PRO, SUPORTE, aceiteContratoPro, registroAceiteContratoPro, dataHoraBR } from '../lib/contratoPro.js'
@@ -41,6 +41,7 @@ export function TextoContratoPro({ email }) {
         <li><strong>Não tem débito automático nem fidelidade.</strong> No fim do período a conta volta para o plano grátis, a menos que você renove. Nenhum orçamento, recibo ou cliente é apagado.</li>
         <li>Renovou antes de vencer? Os dias que faltavam são somados ao novo período.</li>
         <li>Se o preço mudar um dia, a mudança não vale para o período que você já pagou.</li>
+        <li><strong>Preço de lançamento:</strong> os valores acima são de lançamento, para os {LANCAMENTO.vagas} primeiros assinantes. Quem assinou por esse preço, inclusive antes desta versão do contrato, continua pagando o mesmo valor do seu plano em cada renovação, desde que renove em até {LANCAMENTO.diasParaRenovar} dias depois do vencimento. Passado esse prazo, vale o preço do dia.</li>
       </ul>
 
       <h2>4. Como funciona o pagamento</h2>

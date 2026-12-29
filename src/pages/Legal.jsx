@@ -77,7 +77,7 @@ export function Termos() {
         <li>O pagamento do Pro é feito por Pix, de uma vez, pelo período escolhido. <strong>Não há débito automático nem fidelidade</strong>: se não renovar, a conta volta para o plano grátis no fim do período, sem perder os orçamentos já feitos.</li>
         <li>Enquanto o pagamento for conferido manualmente, a liberação do Pro pode levar algumas horas (em geral no mesmo dia). Para conferir, podemos pedir o comprovante.</li>
         <li><strong>Direito de arrependimento:</strong> como a compra é feita pela internet, você pode desistir em até 7 dias depois do pagamento e receber o valor de volta, como manda o Código de Defesa do Consumidor (art. 49). Basta pedir pelos nossos contatos.</li>
-        <li>Preços, limites e recursos dos planos podem mudar. Mudanças de preço não afetam um período que você já pagou.</li>
+        <li>Preços, limites e recursos dos planos podem mudar. Mudanças de preço não afetam um período que você já pagou. Quem assinou pelo preço de lançamento mantém esse valor ao renovar, como explica o <a href="#/contrato-pro">Contrato do Pro</a>.</li>
       </ul>
 
       <h2>4. O que é responsabilidade sua</h2>

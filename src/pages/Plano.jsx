@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { supabase, PLANOS } from '../lib/supabase.js'
+import { supabase, PLANOS, LANCAMENTO } from '../lib/supabase.js'
 import { useConta, atualizarConta, diasRestantes } from '../lib/conta.js'
 import { dataBR } from '../lib/formato.js'
 import PagamentoManual from '../components/PagamentoManual.jsx'
@@ -181,6 +181,17 @@ export default function Plano({ escolher }) {
 
       {pedidoPendente && !conta?.pro && <p className="aviso-plano">Recebemos seu aviso de pagamento. Seu Pro será liberado assim que for conferido.</p>}
       <h2 className="plano-titulo" id="escolher-plano">{conta?.pro ? 'Renovar' : 'Escolha seu plano'}</h2>
+      {LANCAMENTO.ativo && (
+        <div className="cartao lancamento">
+          <span className="garantia-icone" aria-hidden="true">🚀</span>
+          <div>
+            <strong>Preço de lançamento</strong>
+            {conta?.ja_pagou
+              ? <p>Você já é assinante, então mantém este preço quando renovar, mesmo depois que ele subir para quem chegar.</p>
+              : <p>Só para os {LANCAMENTO.vagas} primeiros assinantes. Depois o Pro passa para {dinheiro(LANCAMENTO.depois.mensal)} por mês ou {dinheiro(LANCAMENTO.depois.anual)} por ano. Quem assina agora <strong>mantém este preço quando renovar</strong>.</p>}
+          </div>
+        </div>
+      )}
       <div className="planos">
         {['anual', 'mensal'].map((id) => {
           const p = PLANOS[id]
