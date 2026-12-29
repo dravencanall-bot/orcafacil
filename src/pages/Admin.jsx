@@ -87,7 +87,7 @@ function Funil() {
 
 // Painel do dono do app: configurar o Pix de recebimento e liberar o Pro de quem pagou.
 export default function Admin() {
-  const { admin, resumo } = useConta()
+  const { admin, resumo, conta } = useConta()
   const [cfg, setCfg] = useState(null)
   const [msgCfg, setMsgCfg] = useState('')
   const [busca, setBusca] = useState('')
@@ -159,7 +159,7 @@ export default function Admin() {
             </div>
           )}
           <div className="sub">
-            {ativo ? <span className="tag pro">Pro até {dataBR(u.pro_ate)}</span> : <span className="tag">Grátis · {u.usados_mes} de 5 no mês</span>}
+            {ativo ? <span className="tag pro">Pro até {dataBR(u.pro_ate)}</span> : <span className="tag">Grátis · {u.usados_mes}{conta?.limite ? ` de ${conta.limite}` : ''} no mês</span>}
             {u.total_orcamentos != null && <span className="tag">{u.total_orcamentos} orç. · {u.total_recibos} recibos no total</span>}
             {u.vezes_pagou > 0 && <span className="tag pago">Já pagou {dinheiro(u.total_pago)} ({u.vezes_pagou}x)</span>}
             {u.pedidos_recusados > 0 && <span className="tag recusado">{u.pedidos_recusados} pedido(s) recusado(s)</span>}

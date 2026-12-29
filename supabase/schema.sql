@@ -59,9 +59,9 @@ drop policy if exists "ver meus pagamentos" on public.pagamentos;
 create policy "ver meus pagamentos" on public.pagamentos for select
   using (auth.uid() = user_id);
 
--- Limite do plano grátis: 5 orçamentos por mês (recibos não contam).
+-- Limite do plano grátis: 15 orçamentos por mês (recibos não contam).
 create or replace function public.limite_gratis() returns integer
-  language sql immutable as $$ select 5 $$;
+  language sql immutable as $$ select 15 $$;
 
 create or replace function public.eh_pro(uid uuid) returns boolean
   language sql stable security definer set search_path = public as $$
@@ -501,7 +501,7 @@ notify pgrst, 'reload schema';
 
 -- 1) Tipo do documento sempre igual nos dois lugares.
 -- Antes dava para gravar um orçamento marcado como "recibo" na coluna (que não conta no limite
--- grátis) e "orçamento" dentro dos dados, furando o limite de 5 por mês.
+-- grátis) e "orçamento" dentro dos dados, furando o limite por mês.
 create or replace function public.checar_limite() returns trigger
   language plpgsql security definer set search_path = public as $$
 begin

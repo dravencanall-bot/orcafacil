@@ -25,7 +25,7 @@ export function TextoContratoPro({ email }) {
       <h2>2. O que o Pro inclui</h2>
       <p>Enquanto o Pro estiver ativo, a conta tem:</p>
       <ul>
-        <li>Orçamentos ilimitados (o plano grátis tem 5 por mês).</li>
+        <li>Orçamentos ilimitados (o plano grátis tem limite por mês).</li>
         <li>Contrato junto com o orçamento, aceito pelo cliente no link.</li>
         <li>Aviso de quando o cliente abriu o orçamento e lembrete de orçamentos esquecidos sem limite.</li>
         <li>Cobrança pronta no WhatsApp com o seu Pix e resumo do mês.</li>

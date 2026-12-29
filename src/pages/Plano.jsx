@@ -145,7 +145,7 @@ export default function Plano({ escolher }) {
           <div className="recursos-pro">
             {g.ids.map((id, i) => {
               if (id === 'ilimitado') return (
-                <div key={id} className="recurso-pro surgir"><span className="recurso-icone">♾️</span><div><strong>Orçamentos ilimitados</strong><p>Sem o limite de {conta?.limite || 5} por mês. Apareceu serviço, você orça na hora.</p></div></div>
+                <div key={id} className="recurso-pro surgir"><span className="recurso-icone">♾️</span><div><strong>Orçamentos ilimitados</strong><p>{conta?.limite ? `Sem o limite de ${conta.limite} por mês.` : 'Sem limite por mês.'} Apareceu serviço, você orça na hora.</p></div></div>
               )
               const r = recurso(id)
               if (!r) return null
@@ -164,7 +164,7 @@ export default function Plano({ escolher }) {
       <table className="comparar">
         <thead><tr><th /><th>Grátis</th><th className="col-pro">Pro</th></tr></thead>
         <tbody>
-          <tr><td>Orçamentos por mês</td><td>{conta?.limite || 5}</td><td className="col-pro">Ilimitados</td></tr>
+          <tr><td>Orçamentos por mês</td><td>{conta?.limite || 'Com limite'}</td><td className="col-pro">Ilimitados</td></tr>
           <tr><td>Recibos, Pix no link e calculadora de lucro</td><td>✓</td><td className="col-pro">✓</td></tr>
           <tr><td>Valor fechado no mês (tela inicial)</td><td>✓</td><td className="col-pro">✓</td></tr>
           <tr><td>Lembrete de orçamento esquecido</td><td>1 por mês</td><td className="col-pro">Ilimitado</td></tr>
@@ -233,7 +233,7 @@ export default function Plano({ escolher }) {
         <details><summary>Como eu pago?</summary><p>Por Pix, direto no app. Você paga, toca em “Já paguei” e manda o comprovante. {AUTOMATICO ? 'O Pro libera sozinho assim que o Pix cai.' : 'Uma pessoa confere e libera, normalmente em poucas horas.'}</p></details>
         <details><summary>Tem contrato? Quem está por trás do app?</summary><p>Tem. Antes de pagar você lê e aceita o <a href="#/contrato-pro">Contrato de Assinatura do Pro</a>, com o nome do responsável, o prazo de liberação, o horário de suporte e a garantia de 7 dias. A data e a hora do aceite ficam guardadas na sua conta.</p></details>
         <details><summary>Vai cobrar sozinho todo mês?</summary><p>Não. Não tem débito automático nem fidelidade. Perto de vencer, o app te avisa e você decide se renova.</p></details>
-        <details><summary>E se eu não renovar?</summary><p>Seus orçamentos, recibos e clientes continuam salvos. Você só volta para o plano grátis, com {conta?.limite || 5} orçamentos por mês.</p></details>
+        <details><summary>E se eu não renovar?</summary><p>Seus orçamentos, recibos e clientes continuam salvos. Você só volta para o plano grátis, {conta?.limite ? `com ${conta.limite} orçamentos por mês` : 'com limite de orçamentos por mês'}.</p></details>
         <details><summary>Já sou Pro e quero renovar antes. Perco dias?</summary><p>Não. Os dias que faltam são somados ao novo período.</p></details>
       </div>
     </section>

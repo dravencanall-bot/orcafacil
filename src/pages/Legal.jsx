@@ -69,7 +69,7 @@ export function Termos() {
 
       <h2>3. Planos e pagamento</h2>
       <ul>
-        <li><strong>Grátis:</strong> permite criar um número limitado de orçamentos por mês (hoje, 5). Recibos e os recursos básicos continuam liberados.</li>
+        <li><strong>Grátis:</strong> permite criar um número limitado de orçamentos por mês. O limite atual aparece na tela &quot;Seja Pro&quot; da sua conta. Recibos e os recursos básicos continuam liberados.</li>
         <li>
           <strong>Pro:</strong> orçamentos ilimitados e recursos extras, pelos valores mostrados na tela &quot;Seja Pro&quot;
           {m && a ? ` (hoje ${dinheiro(m.valor)} por mês ou ${dinheiro(a.valor)} por ano)` : ''}.
