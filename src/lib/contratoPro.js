@@ -1,6 +1,6 @@
 // Contrato de assinatura do OrçaFechou Pro (texto em src/pages/ContratoPro.jsx).
 // Mudou algo importante no contrato? Troque a VERSAO: quem for pagar de novo aceita a versão nova.
-export const VERSAO_CONTRATO_PRO = '2026-12-14'
+export const VERSAO_CONTRATO_PRO = '2026-12-29'
 
 // Horário de atendimento no WhatsApp (aparece no contrato e na tela do Pix).
 export const SUPORTE = {

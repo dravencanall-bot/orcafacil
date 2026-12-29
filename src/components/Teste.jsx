@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PLANOS, nuvemAtiva } from '../lib/supabase.js'
+import { PLANOS, LANCAMENTO, nuvemAtiva } from '../lib/supabase.js'
 import { useConta, mostrarPresenteTeste } from '../lib/conta.js'
 import { dataBR, dinheiro } from '../lib/formato.js'
 import { economiaAnual } from '../lib/pro.js'
@@ -81,6 +81,7 @@ export function AvisoFimTeste() {
           <strong>Pro Mensal: {dinheiro(PLANOS.mensal.valor)} por mês</strong>
           <small>Paga um mês de cada vez, no Pix</small>
         </a>
+        {LANCAMENTO.ativo && <p className="dica fim-teste-garantia">🚀 Preço de lançamento, só para os {LANCAMENTO.vagas} primeiros assinantes. Quem assina agora mantém este preço quando renovar.</p>}
         <p className="dica fim-teste-garantia">🛡️ Não tem débito automático. E se não gostar, devolvemos o Pix em até 7 dias.</p>
         <button className="botao-link-simples" onClick={fechar}>{etapa === 'acabou' ? 'Agora não, seguir no grátis' : 'Agora não'}</button>
       </div>

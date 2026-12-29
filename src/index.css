@@ -733,7 +733,7 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 
 /* Plano: página de venda */
 .plano-hero .botao.dourado { margin: 4px auto 14px; display: inline-flex; }
-.plano-titulo { font-size: 1.15rem; margin: 22px 0 10px; scroll-margin-top: 16px; }
+.plano-titulo { font-size: 1.15rem; margin: 22px 0 10px; scroll-margin-top: 84px; }
 .grupo-pro h3 { font-size: .95rem; margin: 14px 0 8px; color: var(--suave); }
 .grupo-pro .recursos-pro { margin-bottom: 4px; }
 .seu-momento { background: #fffbeb; border: 1px solid #fcd34d; display: grid; gap: 6px; }
@@ -745,6 +745,8 @@ main > * { animation: tela-entra .28s ease-out backwards; }
 .garantia { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; }
 .garantia p { margin: 4px 0 0; color: var(--suave); font-size: .92rem; line-height: 1.45; }
 .garantia-icone { font-size: 1.8rem; line-height: 1; }
+.lancamento { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; background: #fffbeb; border: 1px solid #fcd34d; }
+.lancamento p { margin: 4px 0 0; font-size: .92rem; line-height: 1.45; }
 .duvidas { display: grid; gap: 8px; margin-bottom: 24px; }
 .duvidas details { background: #fff; border-radius: var(--raio); box-shadow: var(--sombra); padding: 12px 14px; }
 .duvidas summary { font-weight: 700; cursor: pointer; }
